@@ -161,13 +161,25 @@ const FUNCTION_URL=SUPABASE_URL+'/functions/v1/hyper-endpoint';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const items=['Pneus','Faróis e lanternas','Retrovisores','Para-brisa e vidros','Limpeza e organização','Estepe','Macaco','Chave de roda','Triângulo'];
 let currentUser=null,currentProfile=null,vehiclesCache=[],fleetChannel=null,inspectionsCache=[],baseEventsCache=[],baseRecordsCache=[],workshopEventsCache=[],dashboardPeriod="month";
+let inspectionPhotoFiles={};
 const $=id=>document.getElementById(id);
 const isPublicForm=new URLSearchParams(location.search).get('form')==='equipes';
 
 function message(id,text,type=''){const el=$(id);el.textContent=text;el.className='status '+type;el.classList.remove('hidden')}
 function hide(id){$(id).classList.add('hidden')}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function renderChecklist(target,prefix){$(target).innerHTML=items.map((name,i)=>`<div class="item"><h3>${i+1}. ${name}</h3><div class="choices"><label><input type="radio" name="${prefix}result${i}" value="Conforme" required> Conforme</label><label><input type="radio" name="${prefix}result${i}" value="Não conforme" required> Não conforme</label></div><div class="field"><label>Observação (se necessário)</label><textarea id="${prefix}obs${i}" placeholder="Descreva o problema, se houver"></textarea></div><div class="field"><label>Foto pela câmera (opcional)</label><input id="${prefix}photo${i}" type="file" accept="image/*" capture="environment"></div><div class="field"><label>Ou escolher várias fotos da galeria (opcional)</label><input id="${prefix}gallery${i}" type="file" accept="image/*" multiple></div><small class="muted">Você pode anexar mais de uma foto neste item. As fotos não são obrigatórias.</small></div>`).join('')}
+function renderChecklist(target,prefix){
+ if(prefix==='pub')inspectionPhotoFiles={};
+ $(target).innerHTML=items.map((name,i)=>`<div class="item"><h3>${i+1}. ${name}</h3><div class="choices"><label><input type="radio" name="${prefix}result${i}" value="Conforme" required> Conforme</label><label><input type="radio" name="${prefix}result${i}" value="Não conforme" required> Não conforme</label></div><div class="field"><label>Observação (se necessário)</label><textarea id="${prefix}obs${i}" placeholder="Descreva o problema, se houver"></textarea></div><div class="field"><label>Adicionar foto pela câmera (opcional — pode repetir)</label><input id="${prefix}photo${i}" type="file" accept="image/*" capture="environment"></div><div class="field"><label>Ou escolher várias fotos da galeria (opcional)</label><input id="${prefix}gallery${i}" type="file" accept="image/*" multiple></div><small class="muted" id="${prefix}photoCount${i}">Nenhuma foto adicionada.</small></div>`).join('');
+ if(prefix==='pub')items.forEach((name,i)=>['photo','gallery'].forEach(kind=>{
+  const input=$('pub'+kind+i);input.addEventListener('change',()=>{
+   const selected=Array.from(input.files||[]);if(!selected.length)return;
+   const bucket=inspectionPhotoFiles[i]||(inspectionPhotoFiles[i]=[]);bucket.push(...selected);
+   $('pubphotoCount'+i).textContent=bucket.length+' foto(s) adicionada(s) neste item.';
+   input.value='';
+  });
+ }));
+}
 
 /* OTIMIZAÇÃO AUTOMÁTICA DAS FOTOS DO FORMULÁRIO */
 async function compressInspectionPhoto(file){
@@ -218,7 +230,7 @@ const team=$('pubTeam').value.trim(),vehicle=$('pubVehicle').value.trim(),leader
 for(let i=0;i<items.length;i++){
 const result=document.querySelector(`input[name="pubresult${i}"]:checked`)?.value;if(!result)throw new Error('Selecione Conforme ou Não conforme em todos os itens.');
 const observation=$('pubobs'+i).value.trim();checklist.push({item_name:items[i],result,observation:observation||null});
-const files=[...($('pubphoto'+i).files||[]),...($('pubgallery'+i).files||[])];for(let j=0;j<files.length;j++){message('publicMsg','Otimizando foto '+(j+1)+' de '+files.length+' do item '+items[i]+'...');const optimized=await compressInspectionPhoto(files[j]);formData.append('photo_'+i,optimized,optimized.name);}
+const files=inspectionPhotoFiles[i]||[];for(let j=0;j<files.length;j++){message('publicMsg','Otimizando foto '+(j+1)+' de '+files.length+' do item '+items[i]+'...');const optimized=await compressInspectionPhoto(files[j]);formData.append('photo_'+i,optimized,optimized.name);}
 }
 let issuePhotoIndex=0;
 for(const card of $('additionalIssuesList').querySelectorAll('.issue-card')){
