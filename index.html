@@ -288,14 +288,23 @@ async function exportMonthlyInspectionPdf(key){
  const report=document.createElement('div');report.style.cssText='position:absolute;left:0;top:'+window.scrollY+'px;width:1100px;padding:24px;background:#fff;color:#183244;font:12px Arial;z-index:99999;';
  report.innerHTML='<h1 style="color:#062b49">ÁGUAS DO RIO — FROTA 360</h1><h2>Relatório mensal — '+escapeHtml(monthLabel(key))+'</h2><p>Total de inspeções: '+rows.length+'</p>'+(details||'<p>Não houve inspeções registradas neste mês.</p>');
  document.body.appendChild(report);
- try{await ensurePdfLibrary();await html2pdf().set({margin:8,filename:'frota360_inspecoes_'+key+'.pdf',image:{type:'jpeg',quality:.96},html2canvas:{scale:1.6,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css','legacy'],avoid:['section','tr']}}).from(report).save();message('appMsg','Relatório de '+monthLabel(key)+' baixado.','success')}
- catch(err){message('appMsg','Falha ao gerar PDF mensal: '+(err.message||err),'error')}
+ try{printPdfReport(report,'frota360_inspecoes_'+key+'.pdf');message('appMsg','Relatório aberto para impressão. Escolha “Salvar como PDF” no destino da impressão.','success')}
+ catch(err){message('appMsg','Falha ao preparar PDF mensal: '+(err.message||err),'error')}
  finally{report.remove()}
 }
 async function ensurePdfLibrary(){
  if(typeof window.html2pdf==='function')return;
  await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';script.onload=resolve;script.onerror=()=>reject(new Error('Não foi possível carregar o gerador de PDF.'));document.head.appendChild(script)});
  if(typeof window.html2pdf!=='function')throw new Error('Gerador de PDF indisponível.');
+}
+function printPdfReport(report,filename){
+ const printWindow=window.open('','_blank');
+ if(!printWindow)throw new Error('O navegador bloqueou a janela de impressão. Permita pop-ups para este site e tente novamente.');
+ const rootId=report.id||'pdf-print-root';
+ const content=report.innerHTML;
+ printWindow.document.open();
+ printWindow.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escapeHtml(filename)+'</title><style>@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#183244;font-family:Arial,Helvetica,sans-serif;font-size:11px}#'+rootId+'{position:static!important;left:auto!important;top:auto!important;width:100%!important;min-width:0!important;max-width:none!important;min-height:0!important;height:auto!important;padding:0!important;margin:0!important;overflow:visible!important;visibility:visible!important;opacity:1!important;background:#fff!important;color:#183244!important}h1{font-size:21px;color:#062b49}h2{font-size:15px;color:#062b49}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd9e0;padding:5px;text-align:left;vertical-align:top}tr{break-inside:avoid;page-break-inside:avoid}.print-section{margin:14px 0;break-inside:auto;page-break-inside:auto}section{break-inside:auto;page-break-inside:auto}p{line-height:1.4}@media screen{body{padding:16px}#'+rootId+'{max-width:1100px!important;margin:0 auto!important}}</style></head><body><main id="'+rootId+'">'+content+'</main><script>window.addEventListener("load",function(){window.focus();window.print();});window.addEventListener("afterprint",function(){window.close();});<\/script></body></html>');
+ printWindow.document.close();
 }
 async function loadHistory(){
 const box=$('historyList'),detail=$('historyDetail');box.classList.remove('hidden');detail.classList.add('hidden');detail.innerHTML='';box.textContent='Carregando registros...';
@@ -630,8 +639,8 @@ async function exportFleetPdf(scope='all'){
  const safeName=String(title).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'_').replace(/^_|_$/g,'').toLowerCase();
  report.style.cssText='position:absolute;left:0;top:'+window.scrollY+'px;width:1100px;min-height:300px;padding:22px;background:#fff;color:#183244;font:12px Arial;z-index:99999;box-sizing:border-box;display:block;visibility:visible;opacity:1;overflow:visible;';
  document.body.appendChild(report);
- try{await ensurePdfLibrary();await html2pdf().set({margin:[8,8,10,8],filename:'relatorio_frota_'+safeName+'.pdf',image:{type:'jpeg',quality:0.98},html2canvas:{scale:1.8,useCORS:true,backgroundColor:'#ffffff',windowWidth:1100,scrollX:0,scrollY:0,logging:false},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css','legacy'],avoid:['tr']}}).from(report).save();message('appMsg','PDF baixado com sucesso.','success')}
- catch(err){message('appMsg','Não foi possível baixar o PDF: '+(err?.message||'erro desconhecido'),'error')}
+ try{printPdfReport(report,'relatorio_frota_'+safeName+'.pdf');message('appMsg','Relatório aberto para impressão. Escolha “Salvar como PDF” no destino da impressão.','success')}
+ catch(err){message('appMsg','Não foi possível preparar o PDF: '+(err?.message||'erro desconhecido'),'error')}
  finally{report.remove()}
 }
 function startFleetRealtime(){if(fleetChannel)db.removeChannel(fleetChannel);fleetChannel=db.channel('frota360-vehicles-live').on('postgres_changes',{event:'*',schema:'public',table:'vehicles'},()=>loadFleet()).subscribe()}
