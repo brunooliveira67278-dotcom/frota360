@@ -170,15 +170,28 @@ function hide(id){$(id).classList.add('hidden')}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderChecklist(target,prefix){
  if(prefix==='pub')inspectionPhotoFiles={};
- $(target).innerHTML=items.map((name,i)=>`<div class="item"><h3>${i+1}. ${name}</h3><div class="choices"><label><input type="radio" name="${prefix}result${i}" value="Conforme" required> Conforme</label><label><input type="radio" name="${prefix}result${i}" value="Não conforme" required> Não conforme</label></div><div class="field"><label>Observação (se necessário)</label><textarea id="${prefix}obs${i}" placeholder="Descreva o problema, se houver"></textarea></div><div class="field"><label>Adicionar foto pela câmera (opcional — pode repetir)</label><input id="${prefix}photo${i}" type="file" accept="image/*" capture="environment"></div><div class="field"><label>Ou escolher várias fotos da galeria (opcional)</label><input id="${prefix}gallery${i}" type="file" accept="image/*" multiple></div><small class="muted" id="${prefix}photoCount${i}">Nenhuma foto adicionada.</small></div>`).join('');
- if(prefix==='pub')items.forEach((name,i)=>['photo','gallery'].forEach(kind=>{
-  const input=$('pub'+kind+i);input.addEventListener('change',()=>{
-   const selected=Array.from(input.files||[]);if(!selected.length)return;
-   const bucket=inspectionPhotoFiles[i]||(inspectionPhotoFiles[i]=[]);bucket.push(...selected);
+ $(target).innerHTML=items.map((name,i)=>`<div class="item"><h3>${i+1}. ${name}</h3><div class="choices"><label><input type="radio" name="${prefix}result${i}" value="Conforme" required> Conforme</label><label><input type="radio" name="${prefix}result${i}" value="Não conforme" required> Não conforme</label></div><div class="field"><label>Observação (se necessário)</label><textarea id="${prefix}obs${i}" placeholder="Descreva o problema, se houver"></textarea></div><div class="field"><label>Fotos (opcionais)</label><input id="${prefix}photo${i}" type="file" accept="image/*" capture="environment" class="hidden"><button type="button" class="secondary small-btn" id="${prefix}addPhoto${i}">＋ Adicionar foto pela câmera</button><div class="muted" id="${prefix}photoCount${i}">Nenhuma foto adicionada.</div><div id="${prefix}photoList${i}"></div></div><div class="field"><label>Ou escolher várias fotos da galeria (opcional)</label><input id="${prefix}gallery${i}" type="file" accept="image/*" multiple></div></div>`).join('');
+ if(prefix==='pub')items.forEach((name,i)=>{
+  const cameraInput=$('pubphoto'+i),galleryInput=$('pubgallery'+i),addButton=$('pubaddPhoto'+i);
+  const addFiles=selected=>{
+   if(!selected.length)return;
+   const bucket=inspectionPhotoFiles[i]||(inspectionPhotoFiles[i]=[]);
+   bucket.push(...selected);
    $('pubphotoCount'+i).textContent=bucket.length+' foto(s) adicionada(s) neste item.';
-   input.value='';
-  });
- }));
+   $('pubphotoList'+i).innerHTML=bucket.map((file,index)=>`<div class="bar" style="justify-content:flex-start;margin-top:6px"><span class="muted">${index+1}. ${escapeHtml(file.name||'Foto')}</span><button type="button" class="danger small-btn" data-remove-photo="${i}:${index}">Remover</button></div>`).join('');
+  };
+  addButton.addEventListener('click',()=>cameraInput.click());
+  cameraInput.addEventListener('change',()=>{addFiles(Array.from(cameraInput.files||[]));cameraInput.value='';});
+  galleryInput.addEventListener('change',()=>{addFiles(Array.from(galleryInput.files||[]));galleryInput.value='';});
+ });
+ if(prefix==='pub')$(target).addEventListener('click',e=>{
+  const remove=e.target.closest('[data-remove-photo]');if(!remove)return;
+  const [itemIndex,fileIndex]=remove.dataset.removePhoto.split(':').map(Number);
+  inspectionPhotoFiles[itemIndex].splice(fileIndex,1);
+  const bucket=inspectionPhotoFiles[itemIndex];
+  $('pubphotoCount'+itemIndex).textContent=bucket.length?bucket.length+' foto(s) adicionada(s) neste item.':'Nenhuma foto adicionada.';
+  $('pubphotoList'+itemIndex).innerHTML=bucket.map((file,index)=>`<div class="bar" style="justify-content:flex-start;margin-top:6px"><span class="muted">${index+1}. ${escapeHtml(file.name||'Foto')}</span><button type="button" class="danger small-btn" data-remove-photo="${itemIndex}:${index}">Remover</button></div>`).join('');
+ });
 }
 
 /* OTIMIZAÇÃO AUTOMÁTICA DAS FOTOS DO FORMULÁRIO */
