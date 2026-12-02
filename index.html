@@ -365,11 +365,14 @@ async function ensurePdfLibrary(){
 }
 async function downloadPdfReport(report,filename){
  await ensurePdfLibrary();
- report.style.position='relative';report.style.left='auto';report.style.top='auto';report.style.width='1000px';report.style.maxWidth='none';report.style.minHeight='100px';report.style.display='block';report.style.visibility='visible';report.style.opacity='1';report.style.background='#fff';report.style.overflow='visible';report.style.margin='0';report.style.transform='none';
+ report.style.position='relative';report.style.left='auto';report.style.top='auto';report.style.width='1000px';report.style.maxWidth='1000px';report.style.minWidth='0';report.style.minHeight='100px';report.style.display='block';report.style.visibility='visible';report.style.opacity='1';report.style.background='#fff';report.style.overflow='visible';report.style.margin='0';report.style.transform='none';report.style.boxSizing='border-box';
+ const printFix=document.createElement('style');
+ printFix.textContent='#'+report.id+' ,#'+report.id+' *{box-sizing:border-box!important;max-width:100%}#'+report.id+'{width:1000px!important;min-width:0!important;padding:20px!important;margin:0!important;overflow:visible!important}#'+report.id+' table{width:100%!important;max-width:100%!important;table-layout:fixed!important;border-collapse:collapse!important}#'+report.id+' th,#'+report.id+' td{white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}#'+report.id+' img{max-width:100%!important;height:auto}';
+ report.appendChild(printFix);
  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
  const images=[...report.querySelectorAll('img')];
  await Promise.all(images.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=resolve;img.onerror=resolve})));
- const pdfBlob=await window.html2pdf().set({margin:[8,8,8,8],filename,image:{type:'jpeg',quality:0.96},html2canvas:{scale:1.5,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,windowWidth:1100,scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css','legacy']}}).from(report).outputPdf('blob');
+ const pdfBlob=await window.html2pdf().set({margin:[8,10,8,10],filename,image:{type:'jpeg',quality:0.98},html2canvas:{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,width:1000,windowWidth:1000,scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'landscape',compress:true},pagebreak:{mode:['css','legacy']}}).from(report).outputPdf('blob');
  if(!(pdfBlob instanceof Blob)||pdfBlob.size===0)throw new Error('O PDF foi gerado vazio. Tente novamente.');
  openPdfPreview(pdfBlob,filename);
 }
