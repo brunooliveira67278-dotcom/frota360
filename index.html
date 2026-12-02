@@ -654,7 +654,8 @@ async function saveVehicleStatus(id){
 }
 async function registerVehicle(e){
  e.preventDefault();
- const btn=$('saveVehicleBtn');
+ const vehicleForm=e.currentTarget;
+ const btn=vehicleForm.querySelector('#saveVehicleBtn');
  const plate=$('vehiclePlate').value.trim().toUpperCase();
  const company=$('vehicleCompany').value.trim()||'Águas do Rio';
  const leader=$('vehicleLeader').value;
@@ -681,7 +682,7 @@ async function registerVehicle(e){
    const {error:eventError}=await db.from('vehicle_base_events').insert({vehicle_id:data.id,plate,event_type:'entrada',previous_status:'Apto',event_at:iso});
    if(eventError)throw eventError;
   }
-  $('vehicleForm').reset();$('vehicleCompany').value='Águas do Rio';$('vehicleServiceField').style.display='none';$('vehicleService').required=false;
+  vehicleForm.reset();vehicleForm.querySelector('#vehicleCompany').value='Águas do Rio';vehicleForm.querySelector('#vehicleServiceField').style.display='none';vehicleForm.querySelector('#vehicleService').required=false;
   message('appMsg','Veículo cadastrado com sucesso e encaminhado para a lista correspondente.','success');
   await loadFleet();
   fleetView=isAwaiting?'aguardando':selectedStatus==='Na oficina'?'oficina':'todos';
