@@ -430,8 +430,8 @@ function renderInspectionDashboard(){
 }
 
 function durationLabel(ms){const days=Math.max(0,Math.floor(ms/86400000));const hours=Math.floor((ms%86400000)/3600000);return days+' dia(s) e '+hours+' h'}
-function rankingTimeValue(value){if(!value)return null;const raw=String(value);if(/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)){const p=raw.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]).getTime()}const t=new Date(raw).getTime();return Number.isFinite(t)?t:null}
-function rankingTimeLabel(value){if(!value)return '—';const raw=String(value);if(/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)){const p=raw.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]).toLocaleDateString('pt-BR')}const t=new Date(raw);return Number.isFinite(t.getTime())?t.toLocaleString('pt-BR'):'—'}
+function rankingTimeValue(value){if(!value)return null;const raw=String(value);if(/^\d{4}-\d{2}-\d{2}$/.test(raw)){const p=raw.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]).getTime()}const t=new Date(raw).getTime();return Number.isFinite(t)?t:null}
+function rankingTimeLabel(value){if(!value)return '—';const raw=String(value);if(/^\d{4}-\d{2}-\d{2}$/.test(raw)){const p=raw.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]).toLocaleDateString('pt-BR')}const t=new Date(raw);return Number.isFinite(t.getTime())?t.toLocaleString('pt-BR'):'—'}
 function buildDurationRanking(kind){
  const now=Date.now(),events=kind==='base'?baseEventsCache:workshopEventsCache,rows=[],byPlate={};
  for(const e of [...events].sort((a,b)=>new Date(a.event_at)-new Date(b.event_at))){const key=plateNorm(e.plate);if(!key)continue;(byPlate[key]||(byPlate[key]=[])).push(e)}
