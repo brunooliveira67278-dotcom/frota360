@@ -295,9 +295,18 @@ if((r.additional_issues||[]).length){const heading=document.createElement('h3');
 return div}
 async function showHistoryDetails(inspectionId){
 const row=(window.frotaHistoryRows||[]).find(r=>r.id===inspectionId);if(!row)return;const detail=$('historyDetail');detail.classList.remove('hidden');
-detail.innerHTML=`<div class="detail-head"><div><h2>${escapeHtml(row.vehicle_label||'Veículo não informado')}</h2><div class="muted">${escapeHtml(row.team_name||'Equipe não informada')} · ${escapeHtml(formatInspectionDate(row.inspection_date))}</div></div><button class="secondary" id="backHistory">Voltar à lista</button></div><div id="historyDetailContent"></div>`;
-$('historyList').classList.add('hidden');$('backHistory').addEventListener('click',()=>{detail.classList.add('hidden');$('historyList').classList.remove('hidden');detail.innerHTML=''});
+detail.innerHTML=`<div class="detail-head"><div><h2>${escapeHtml(row.vehicle_label||'Veículo não informado')}</h2><div class="muted">${escapeHtml(row.team_name||'Equipe não informada')} · ${escapeHtml(formatInspectionDate(row.inspection_date))}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="secondary" id="exportInspectionPdf">Visualizar PDF</button><button class="secondary" id="backHistory">Voltar à lista</button></div></div><div id="historyDetailContent"></div>`;
+$('historyList').classList.add('hidden');$('backHistory').addEventListener('click',()=>{detail.classList.add('hidden');$('historyList').classList.remove('hidden');detail.innerHTML=''});$('exportInspectionPdf').addEventListener('click',()=>exportInspectionPdf(row));
 $('historyDetailContent').appendChild(await renderInspectionRecord(row))}
+async function exportInspectionPdf(row){
+ const report=document.createElement('div');report.style.cssText='position:relative;width:1100px;max-width:none;padding:24px;background:#fff;color:#183244;font:12px Arial;box-sizing:border-box;';
+ const bad=(row.inspection_items||[]).filter(x=>x.result==='Não conforme').length+(row.additional_issues||[]).length;
+ report.innerHTML='<h1 style="color:#062b49">ÁGUAS DO RIO — FROTA 360</h1><h2>Checklist de inspeção — '+escapeHtml(row.vehicle_label||'Veículo não informado')+'</h2><p><strong>Equipe:</strong> '+escapeHtml(row.team_name||'—')+' · <strong>Data:</strong> '+escapeHtml(formatInspectionDate(row.inspection_date))+'</p><p><strong>Líder:</strong> '+escapeHtml(row.leader||'—')+' · <strong>Colaboradores:</strong> '+escapeHtml([row.collaborator_1,row.collaborator_2].filter(Boolean).join(' / ')||'—')+'</p><p><strong>Não conformidades:</strong> '+bad+'</p><div id="inspectionPdfItems"></div>';
+ const list=report.querySelector('#inspectionPdfItems');
+ for(const item of row.inspection_items||[]){const section=document.createElement('section');section.style.cssText='border:1px solid #cbd9e0;border-radius:8px;padding:10px;margin:10px 0;break-inside:avoid;';const heading=document.createElement('h3');heading.textContent=item.item_name+' — '+(item.result||'Sem resultado');section.appendChild(heading);if(item.observation){const note=document.createElement('p');note.textContent='Observação: '+item.observation;section.appendChild(note)}for(const path of item.photo_paths||(item.photo_path?[item.photo_path]:[])){const {data,error}=await db.storage.from('frota360-fotos').createSignedUrl(path,3600);if(!error&&data?.signedUrl){const img=document.createElement('img');img.src=data.signedUrl;img.alt='Foto '+item.item_name;img.style.cssText='max-width:240px;max-height:190px;object-fit:contain;margin:6px;border:1px solid #dce6eb;';section.appendChild(img)}}list.appendChild(section)}
+ if((row.additional_issues||[]).length){const h=document.createElement('h2');h.textContent='Problemas adicionais';list.appendChild(h);for(const issue of row.additional_issues){const section=document.createElement('section');section.style.cssText='border:1px solid #cbd9e0;padding:10px;margin:10px 0;break-inside:avoid;';const h3=document.createElement('h3');h3.textContent=issue.issue_type||'Problema adicional';section.append(h3);const p=document.createElement('p');p.textContent=issue.description||'Sem descrição';section.append(p);if(issue.photo_path){const {data,error}=await db.storage.from('frota360-fotos').createSignedUrl(issue.photo_path,3600);if(!error&&data?.signedUrl){const img=document.createElement('img');img.src=data.signedUrl;img.alt='Foto do problema adicional';img.style.cssText='max-width:240px;max-height:190px;object-fit:contain;margin:6px;border:1px solid #dce6eb;';section.append(img)}}list.append(section)}}
+ document.body.appendChild(report);try{await downloadPdfReport(report,'checklist_'+String(row.vehicle_label||'veiculo').replace(/[^a-z0-9_-]/gi,'_')+'.pdf');message('appMsg','Pré-visualização do checklist aberta.','success')}catch(err){message('appMsg','Não foi possível preparar o PDF: '+(err.message||err),'error')}finally{report.remove()}
+}
 function monthKeyFromDate(value){const raw=String(value||'');if(/^\\d{4}-\\d{2}/.test(raw))return raw.slice(0,7);const d=new Date(value);if(Number.isNaN(d.getTime()))return'';return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 function monthLabel(key){const [y,m]=key.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}
 function renderMonthlyArchive(){
@@ -305,7 +314,7 @@ function renderMonthlyArchive(){
  const now=new Date(),prev=new Date(now.getFullYear(),now.getMonth()-1,1),previousKey=prev.getFullYear()+'-'+String(prev.getMonth()+1).padStart(2,'0');
  if(!grouped[previousKey])grouped[previousKey]=[];
  const keys=Object.keys(grouped).sort((a,b)=>b.localeCompare(a)),box=$('monthlyArchiveList');if(!box)return;
- box.innerHTML=keys.map(key=>{const isArchived=key<now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');return '<div class="history-row"><div><strong>'+escapeHtml(monthLabel(key))+'</strong><div class="history-meta">'+grouped[key].length+' inspeção(ões) · '+(isArchived?'Arquivado para consulta':'Período atual')+'</div></div><button type="button" class="secondary small-btn" data-month-report="'+key+'">Baixar PDF</button></div>'}).join('');
+ box.innerHTML=keys.map(key=>{const isArchived=key<now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');return '<div class="history-row"><div><strong>'+escapeHtml(monthLabel(key))+'</strong><div class="history-meta">'+grouped[key].length+' inspeção(ões) · '+(isArchived?'Arquivado para consulta':'Período atual')+'</div></div><button type="button" class="secondary small-btn" data-month-report="'+key+'">Visualizar PDF</button></div>'}).join('');
 }
 async function exportMonthlyInspectionPdf(key){
  const rows=inspectionsCache.filter(r=>monthKeyFromDate(r.inspection_date)===key);
@@ -313,7 +322,7 @@ async function exportMonthlyInspectionPdf(key){
  const report=document.createElement('div');report.style.cssText='position:relative;width:1100px;max-width:none;padding:24px;background:#fff;color:#183244;font:12px Arial;box-sizing:border-box;';
  report.innerHTML='<h1 style="color:#062b49">ÁGUAS DO RIO — FROTA 360</h1><h2>Relatório mensal — '+escapeHtml(monthLabel(key))+'</h2><p><strong>Status: ARQUIVADO</strong> · Total de inspeções: '+rows.length+'</p>'+(details||'<p>Não houve inspeções registradas neste mês.</p>');
  document.body.appendChild(report);
- try{await downloadPdfReport(report,'frota360_inspecoes_'+key+'.pdf');message('appMsg','PDF mensal baixado com sucesso.','success')}
+ try{await downloadPdfReport(report,'frota360_inspecoes_'+key+'.pdf');message('appMsg','Pré-visualização do relatório mensal aberta.','success')}
  catch(err){message('appMsg','Falha ao baixar PDF mensal: '+(err.message||err),'error')}
  finally{report.remove()}
 }
@@ -328,7 +337,25 @@ async function downloadPdfReport(report,filename){
  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
  const images=[...report.querySelectorAll('img')];
  await Promise.all(images.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=resolve;img.onerror=resolve})));
- await window.html2pdf().set({margin:[8,8,8,8],filename, image:{type:'jpeg',quality:0.96}, html2canvas:{scale:1.5,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,windowWidth:1200,scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css','legacy']}}).from(report).save();
+ const pdfBlob=await window.html2pdf().set({margin:[8,8,8,8],filename,image:{type:'jpeg',quality:0.96},html2canvas:{scale:1.5,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,windowWidth:1200,scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css','legacy']}}).from(report).outputPdf('blob');
+ if(!(pdfBlob instanceof Blob)||pdfBlob.size===0)throw new Error('O PDF foi gerado vazio. Tente novamente.');
+ openPdfPreview(pdfBlob,filename);
+}
+function openPdfPreview(blob,filename){
+ const old=document.getElementById('pdfPreviewOverlay');if(old){old.remove();if(old.dataset.url)URL.revokeObjectURL(old.dataset.url)}
+ const url=URL.createObjectURL(blob),overlay=document.createElement('div');overlay.id='pdfPreviewOverlay';overlay.dataset.url=url;overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');
+ overlay.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(3,20,32,.82);display:flex;flex-direction:column;padding:14px;gap:10px;';
+ const top=document.createElement('div');top.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff;padding:12px 16px;border-radius:12px;color:#183244;';
+ const title=document.createElement('strong');title.textContent='Pré-visualização do PDF';
+ const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;';
+ const download=document.createElement('button');download.type='button';download.textContent='⬇ Baixar PDF';download.style.cssText='background:#087da5;color:#fff;border:0;border-radius:9px;padding:11px 16px;font-weight:700;cursor:pointer;';
+ download.addEventListener('click',()=>{const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove()});
+ const close=document.createElement('button');close.type='button';close.textContent='Fechar';close.style.cssText='background:#e8f1f5;color:#062b49;border:0;border-radius:9px;padding:11px 16px;font-weight:700;cursor:pointer;';
+ const dismiss=()=>{overlay.remove();URL.revokeObjectURL(url);document.removeEventListener('keydown',onKey)};
+ close.addEventListener('click',dismiss);const onKey=e=>{if(e.key==='Escape')dismiss()};document.addEventListener('keydown',onKey);
+ actions.append(download,close);top.append(title,actions);
+ const frame=document.createElement('iframe');frame.title='Pré-visualização do arquivo PDF';frame.src=url;frame.style.cssText='width:100%;flex:1;min-height:0;border:0;border-radius:10px;background:#fff;';
+ overlay.append(top,frame);document.body.appendChild(overlay);
 }
 async function loadHistory(){
 const box=$('historyList'),detail=$('historyDetail');box.classList.remove('hidden');detail.classList.add('hidden');detail.innerHTML='';box.textContent='Carregando registros...';
@@ -663,7 +690,7 @@ async function exportFleetPdf(scope='all'){
  const safeName=String(title).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'_').replace(/^_|_$/g,'').toLowerCase();
  report.style.cssText='position:relative;width:1100px;min-height:300px;padding:22px;background:#fff;color:#183244;font:12px Arial;box-sizing:border-box;display:block;visibility:visible;opacity:1;overflow:visible;';
  document.body.appendChild(report);
- try{await downloadPdfReport(report,'relatorio_frota_'+safeName+'.pdf');message('appMsg','PDF da frota baixado com sucesso.','success')}
+ try{await downloadPdfReport(report,'relatorio_frota_'+safeName+'.pdf');message('appMsg','Pré-visualização do PDF da frota aberta.','success')}
  catch(err){message('appMsg','Não foi possível baixar o PDF: '+(err?.message||'erro desconhecido'),'error')}
  finally{report.remove()}
 }
