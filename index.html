@@ -430,14 +430,34 @@ function renderInspectionDashboard(){
 }
 
 function durationLabel(ms){const days=Math.max(0,Math.floor(ms/86400000));const hours=Math.floor((ms%86400000)/3600000);return days+' dia(s) e '+hours+' h'}
+function rankingTimeValue(value){if(!value)return null;const raw=String(value);if(/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)){const p=raw.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]).getTime()}const t=new Date(raw).getTime();return Number.isFinite(t)?t:null}
+function rankingTimeLabel(value){if(!value)return '—';const raw=String(value);if(/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)){const p=raw.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]).toLocaleDateString('pt-BR')}const t=new Date(raw);return Number.isFinite(t.getTime())?t.toLocaleString('pt-BR'):'—'}
 function buildDurationRanking(kind){
- const now=Date.now(),events=kind==='base'?baseEventsCache:workshopEventsCache,rows=[];
- const byPlate={};for(const e of [...events].sort((a,b)=>new Date(a.event_at)-new Date(b.event_at))){const key=plateNorm(e.plate);if(!key)continue;(byPlate[key]||(byPlate[key]=[])).push(e)}
- for(const [plate,list] of Object.entries(byPlate)){let start=null,total=0,active=false;for(const e of list){const t=new Date(e.event_at).getTime();if(!Number.isFinite(t))continue;if(e.event_type==='entrada'&&!active){start=t;active=true}else if(e.event_type==='saida'&&active){total+=Math.max(0,t-start);active=false;start=null}}if(active&&start!==null)total+=Math.max(0,now-start);if(kind==='workshop'&&list.length){const last=list[list.length-1];const vehicle=vehiclesCache.find(v=>plateNorm(v.plate)===plate);if(vehicle&&normStatus(vehicle)!=='Na oficina'){}else if(vehicle&&vehicle.sent_to_workshop_at){const sent=new Date(vehicle.sent_to_workshop_at).getTime();if(Number.isFinite(sent))total=Math.max(total,now-sent)}}if(total>0)rows.push({plate,total,active})}
- if(kind==='workshop'){for(const v of vehiclesCache.filter(x=>normStatus(x)==='Na oficina')){const plate=plateNorm(v.plate);if(rows.some(r=>r.plate===plate))continue;const start=new Date(v.sent_to_workshop_at||v.status_updated_at||now).getTime();rows.push({plate,total:Math.max(0,now-start),active:true})}}
+ const now=Date.now(),events=kind==='base'?baseEventsCache:workshopEventsCache,rows=[],byPlate={};
+ for(const e of [...events].sort((a,b)=>new Date(a.event_at)-new Date(b.event_at))){const key=plateNorm(e.plate);if(!key)continue;(byPlate[key]||(byPlate[key]=[])).push(e)}
+ for(const [plate,list] of Object.entries(byPlate)){
+  let start=null,total=0,active=false,entryAt=null,exitAt=null;
+  for(const e of list){const t=rankingTimeValue(e.event_at);if(t===null)continue;if(e.event_type==='entrada'&&!active){start=t;entryAt=e.event_at;active=true}else if(e.event_type==='saida'&&active){total+=Math.max(0,t-start);exitAt=e.event_at;active=false;start=null}}
+  if(active&&start!==null)total+=Math.max(0,now-start);
+  if(total>0)rows.push({plate,total,active,entryAt,exitAt});
+ }
+ if(kind==='workshop'){
+  for(const v of vehiclesCache){const plate=plateNorm(v.plate);if(!plate||rows.some(r=>r.plate===plate)||!v.sent_to_workshop_at)continue;
+   const start=rankingTimeValue(v.sent_to_workshop_at);if(start===null)continue;
+   const isActive=normStatus(v)==='Na oficina'&&!v.workshop_return_at;
+   const end=rankingTimeValue(v.workshop_return_at);
+   if(!isActive&&end===null)continue;
+   const finish=isActive?now:end;
+   rows.push({plate,total:Math.max(0,finish-start),active:isActive,entryAt:v.sent_to_workshop_at,exitAt:isActive?null:v.workshop_return_at});
+  }
+ }
  return rows.sort((a,b)=>b.total-a.total).slice(0,20)
 }
-function showDurationRanking(kind){const rows=buildDurationRanking(kind),box=$('statusDurationRanking'),label=kind==='base'?'Na base':'Oficina';box.innerHTML='<h4>Veículos com maior permanência — '+label+'</h4>'+(rows.length?rows.map((r,i)=>'<div class="history-row"><div><strong>'+(i+1)+'. '+escapeHtml(r.plate)+'</strong><div class="history-meta">'+(r.active?'Permanência atual':'Permanência acumulada')+'</div></div><span class="pill">'+durationLabel(r.total)+'</span></div>').join(''):'<p class="muted">Ainda não há histórico suficiente para montar este ranking.</p>')}
+function showDurationRanking(kind){
+ const rows=buildDurationRanking(kind),box=$('statusDurationRanking'),label=kind==='base'?'Na base':'Oficina';if(!box)return;box.dataset.kind=kind;
+ box.innerHTML='<h4>Veículos com maior permanência — '+label+'</h4>'+(rows.length?rows.map((r,i)=>'<div class="history-row"><div><strong>'+(i+1)+'. '+escapeHtml(r.plate)+'</strong><div class="history-meta">Entrada: '+escapeHtml(rankingTimeLabel(r.entryAt))+' · Saída: '+(r.active?'Em andamento':escapeHtml(rankingTimeLabel(r.exitAt)))+' · '+(r.active?'Contagem em tempo real':'Permanência concluída')+'</div></div><span class="pill">'+durationLabel(r.total)+'</span></div>').join(''):'<p class="muted">Ainda não há histórico suficiente para montar este ranking.</p>')
+}
+if(!window.durationRankingTicker){window.durationRankingTicker=setInterval(()=>{const box=$('statusDurationRanking');if(box&&box.dataset.kind)showDurationRanking(box.dataset.kind)},60000)}
 function renderFleetDashboard(){const total=vehiclesCache.length,aptos=vehiclesCache.filter(v=>normStatus(v)==='Apto').length,oficina=vehiclesCache.filter(v=>normStatus(v)==='Na oficina').length,nao=vehiclesCache.filter(v=>normStatus(v)==='Não apto').length,base=vehiclesCache.filter(v=>normStatus(v)==='Na base').length;$('countTotal').textContent=total;$('countApto').textContent=aptos;$('countOficina').textContent=oficina;$('countNaoApto').textContent=nao;$('countBase').textContent=base;$('chartApto').textContent=aptos;$('chartOficina').textContent=oficina;$('chartNaoApto').textContent=nao;$('chartBase').textContent=base;$('fleetTotal').textContent='Total: '+total+' veículo(s)';$('barApto').style.width=(total?aptos/total*100:0)+'%';$('barOficina').style.width=(total?oficina/total*100:0)+'%';$('barNaoApto').style.width=(total?nao/total*100:0)+'%';$('barBase').style.width=(total?base/total*100:0)+'%';$('vehicleCountLabel').textContent=total+' cadastrado(s)';renderInspectionDashboard()}
 function hasOpenBaseEntry(v){const latest=baseEventsCache.find(e=>plateNorm(e.plate)===plateNorm(v.plate));const record=latestBaseRecord(v);return !!latest&&latest.event_type==='entrada'&&normStatus(v)==='Na base'&&String(record?.reason||'').trim().toLocaleLowerCase('pt-BR')==='aguardando chamado oficina'}
 function latestBaseRecord(v){return baseRecordsCache.filter(x=>(String(x.vehicle_id)===String(v.id))||plateNorm(x.plate)===plateNorm(v.plate)).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0))[0]||null}
@@ -628,7 +648,7 @@ async function saveVehicleStatus(id){
  if(status==='Na oficina'&&!sent){message('appMsg','Informe a data de envio à oficina.','error');return}
  const payload={vehicle_group:group||null,leader_name:leader||null,status,workshop_name:workshop||null,maintenance_description:description||null,workshop_reason:description||null,sent_to_workshop_at:sent,workshop_return_at:returned,status_updated_at:new Date().toISOString()};
  const btn=document.querySelector(`[data-save-vehicle="${id}"]`);btn.disabled=true;
- try{if(normStatus(v)!==status&&(normStatus(v)==='Na oficina'||status==='Na oficina')){const {error:logError}=await db.from('vehicle_status_events').insert({vehicle_id:v.id,plate:v.plate,status:'Na oficina',event_type:status==='Na oficina'?'entrada':'saida',event_at:new Date().toISOString()});if(logError)throw logError}if(normStatus(v)==='Na base'&&status!=='Na base'){const latest=baseEventsCache.find(e=>plateNorm(e.plate)===plateNorm(v.plate));if(latest&&latest.event_type==='entrada'){const {error:baseExitError}=await db.from('vehicle_base_events').insert({vehicle_id:v.id,plate:v.plate,event_type:'saida',previous_status:latest.previous_status||'Apto',event_at:new Date().toISOString()});if(baseExitError)throw baseExitError}}const {error}=await db.from('vehicles').update(payload).eq('id',id);if(error)throw error;message('appMsg','Dados do veículo atualizados.','success');await loadFleet()}
+ try{if(normStatus(v)!==status&&(normStatus(v)==='Na oficina'||status==='Na oficina')){const eventType=status==='Na oficina'?'entrada':'saida';const selectedDate=eventType==='entrada'?sent:returned;const eventAt=selectedDate?new Date(selectedDate+'T00:00:00').toISOString():new Date().toISOString();const {error:logError}=await db.from('vehicle_status_events').insert({vehicle_id:v.id,plate:v.plate,status:'Na oficina',event_type:eventType,event_at:eventAt});if(logError)throw logError}if(normStatus(v)==='Na base'&&status!=='Na base'){const latest=baseEventsCache.find(e=>plateNorm(e.plate)===plateNorm(v.plate));if(latest&&latest.event_type==='entrada'){const {error:baseExitError}=await db.from('vehicle_base_events').insert({vehicle_id:v.id,plate:v.plate,event_type:'saida',previous_status:latest.previous_status||'Apto',event_at:new Date().toISOString()});if(baseExitError)throw baseExitError}}const {error}=await db.from('vehicles').update(payload).eq('id',id);if(error)throw error;message('appMsg','Dados do veículo atualizados.','success');await loadFleet()}
  catch(err){message('appMsg','Não foi possível salvar: '+err.message,'error')}
  finally{btn.disabled=false}
 }
