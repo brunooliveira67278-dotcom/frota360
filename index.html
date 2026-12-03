@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Frota R.C | Águas do Rio</title>
+<title>AGUAS DO RIO - RECUPERAÇÃO DE CORTADOS - FROTA NEGOCIAE</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <style>
@@ -203,11 +203,6 @@ body.menu-open{overflow:hidden}
 .admin-shell{display:block!important}
 .admin-content{width:100%;min-width:0}
 </style>
-
-<meta name="theme-color" content="#062b49">
-<meta name="description" content="Frota R.C · Gestão de Frota · Águas do Rio">
-<link rel="manifest" href="./manifest.json">
-<link rel="icon" type="image/svg+xml" href="./icons/frota-rc.svg">
 </head>
 <body>
 <header class="top"><div class="brand"><div><small>GESTÃO OPERACIONAL</small><h1>AGUAS DO RIO - RECUPERAÇÃO DE CORTADOS - FROTA NEGOCIAE</h1><div class="product">Frota 360 · Gestão de Frota · Inspeção · Controle</div></div><div id="userBadge" class="hidden" style="text-align:right;font-size:13px"></div></div></header>
@@ -558,17 +553,7 @@ function openPdfPreview(report,filename){
  const close=document.createElement('button');close.type='button';close.textContent='Fechar';close.style.cssText='background:#e8f1f5;color:#062b49;border:0;border-radius:9px;padding:11px 16px;font-weight:700;cursor:pointer;';
  const frame=document.createElement('iframe');frame.title='Pré-visualização do relatório';frame.style.cssText='width:100%;flex:1;min-height:0;border:0;border-radius:10px;background:#fff;';
  const pageStyles='html,body{width:1000px;margin:0;padding:0;background:#e8eef2;color:#183244;font:12px Arial,sans-serif;overflow:visible}body{display:block!important;position:relative!important;left:0!important;top:0!important}#'+report.id+'{display:block;width:1000px;min-width:1000px;max-width:1000px;margin:0!important;padding:24px;background:#fff;box-sizing:border-box;position:relative;left:0!important;right:auto!important;transform:none!important}#'+report.id+' *{box-sizing:border-box;max-width:100%}#'+report.id+' table{width:100%;max-width:100%;border-collapse:collapse;table-layout:fixed}#'+report.id+' th,#'+report.id+' td{overflow-wrap:anywhere;word-break:normal;vertical-align:top}#'+report.id+' img{max-width:100%;height:auto}@media print{@page{size:A4 landscape;margin:7mm}html,body{width:100%!important;min-width:0!important;margin:0!important;padding:0!important;background:#fff!important;overflow:visible!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{display:block!important}#'+report.id+'{display:block!important;position:static!important;left:auto!important;top:auto!important;width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:0!important;overflow:visible!important;transform:none!important}#'+report.id+' *{max-width:100%!important;box-sizing:border-box!important}#'+report.id+' table{width:100%!important;max-width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;page-break-inside:auto!important;break-inside:auto!important}#'+report.id+' thead{display:table-header-group}#'+report.id+' tr{page-break-inside:avoid!important;break-inside:avoid!important}#'+report.id+' section,#'+report.id+' .print-section,#'+report.id+' .record{page-break-inside:auto!important;break-inside:auto!important;overflow:visible!important}#'+report.id+' th,#'+report.id+' td{white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;font-size:9pt!important}#'+report.id+' img{max-width:45%!important;height:auto!important;object-fit:contain!important}.no-print{display:none!important}}';
- const doc='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+String(filename).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</title><style>'+pageStyles+'</style></head><body>'+report.outerHTML+'
-<script>
-/* Instalação do Frota R.C: não altera autenticação nem dados do Supabase. */
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
-      .catch(error => console.warn("Não foi possível registrar o aplicativo Frota R.C:", error));
-  });
-}
-</script>
-</body></html>';
+ const doc='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+String(filename).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</title><style>'+pageStyles+'</style></head><body>'+report.outerHTML+'</body></html>';
  frame.srcdoc=doc;
  printBtn.addEventListener('click',()=>{try{frame.contentWindow.focus();frame.contentWindow.print()}catch(err){message('appMsg','Não foi possível abrir a impressão: '+(err.message||err),'error')}});
  download.textContent='⬇ Salvar PDF';
