@@ -389,17 +389,14 @@ function openPdfPreview(report,filename){
  const doc='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+String(filename).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</title><style>'+pageStyles+'</style></head><body>'+report.outerHTML+'</body></html>';
  frame.srcdoc=doc;
  printBtn.addEventListener('click',()=>{try{frame.contentWindow.focus();frame.contentWindow.print()}catch(err){message('appMsg','Não foi possível abrir a impressão: '+(err.message||err),'error')}});
- download.addEventListener('click',async()=>{
-  const original=download.textContent;download.disabled=true;download.textContent='Gerando PDF...';
+ download.textContent='⬇ Salvar PDF';
+ download.addEventListener('click',()=>{
   try{
-   await ensurePdfLibrary();
-   const source=frame.contentDocument&&frame.contentDocument.getElementById(report.id);
-   if(!source)throw new Error('O conteúdo da pré-visualização ainda não está pronto. Feche e abra o relatório novamente.');
-   const options={margin:[7,7,7,7],filename:filename,image:{type:'jpeg',quality:0.98},html2canvas:{scale:1.5,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,width:1000,windowWidth:1000,x:0,y:0,scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'landscape',compress:true},pagebreak:{mode:['css','legacy'],avoid:['tr']}};
-   await window.html2pdf().set(options).from(source).save();
-   message('appMsg','Download do PDF iniciado. Confira a pasta Downloads.','success');
-  }catch(err){message('appMsg','Não foi possível baixar o PDF: '+(err.message||err),'error')}
-  finally{download.disabled=false;download.textContent='⬇ Baixar PDF'}
+   if(!frame.contentDocument||!frame.contentDocument.getElementById(report.id))throw new Error('A pré-visualização ainda está carregando. Aguarde e tente novamente.');
+   frame.contentWindow.focus();
+   message('appMsg','Na janela que abrir, selecione “Salvar como PDF” e escolha a pasta Downloads.','success');
+   frame.contentWindow.print();
+  }catch(err){message('appMsg','Não foi possível abrir a opção de salvar: '+(err.message||err),'error')}
  });
  const dismiss=()=>{overlay.remove();document.removeEventListener('keydown',onKey)};
  close.addEventListener('click',dismiss);const onKey=e=>{if(e.key==='Escape')dismiss()};document.addEventListener('keydown',onKey);
