@@ -1,0 +1,1035 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AGUAS DO RIO - RECUPERAÇÃO DE CORTADOS - FROTA NEGOCIAE</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+:root{--navy:#062b49;--blue:#087da5;--aqua:#19b8c6;--bg:#f2f6f8;--ink:#183244;--muted:#627786;--line:#dce6eb;--white:#fff;--red:#b42318;--green:#16794b;--orange:#a15c00}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:var(--ink)}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:12px 16px;background:var(--blue);color:white;font-weight:700}button:disabled{opacity:.55;cursor:wait}
+button.secondary{background:#e8f1f5;color:var(--navy)}button.danger{background:#b42318}.hidden{display:none!important}
+.top{background:linear-gradient(115deg,var(--navy),#075c7b);color:white;padding:22px 18px}.brand{max-width:1000px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand small{display:block;letter-spacing:2px;font-weight:700;color:#9cebf0}.brand h1{font-size:clamp(16px,2.4vw,24px);line-height:1.2;margin:5px 0 0;letter-spacing:.2px}.brand .product{font-size:13px;color:#d5edf2}
+.wrap{max-width:1000px;margin:24px auto;padding:0 16px}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 4px 18px #15384b0a;margin-bottom:18px}
+.login{max-width:430px;margin:50px auto}.login h2,.panel h2{margin:0 0 8px;color:var(--navy)}.muted{color:var(--muted);font-size:14px}
+.field{display:flex;flex-direction:column;gap:6px;margin:13px 0}.field label{font-size:13px;font-weight:700;color:#385365}
+.field input,.field select,.field textarea{width:100%;padding:12px;border:1px solid #cbd9e0;border-radius:9px;background:white;color:var(--ink)}.field textarea{min-height:75px;resize:vertical}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.tabs button{background:#e8f1f5;color:var(--navy)}.tabs button.active{background:var(--blue);color:white}
+.item{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}.item h3{margin:0 0 10px;font-size:16px}
+.choices{display:flex;gap:10px;flex-wrap:wrap}.choices label{border:1px solid var(--line);padding:9px 12px;border-radius:9px;font-size:14px}.choices input{margin-right:5px}
+.item input[type=file]{max-width:100%;font-size:13px}.status{padding:10px 12px;border-radius:9px;background:#eef6f8;color:var(--navy);margin:12px 0;font-size:14px}
+.error{background:#fff0ef;color:var(--red)}.success{background:#eaf7f0;color:var(--green)}
+.record{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}.record h3{margin:0 0 5px}
+.pill{display:inline-block;border-radius:30px;padding:4px 9px;font-size:12px;font-weight:700;background:#edf2f5}.pill.bad{background:#ffeded;color:#a51d16}.pill.good{background:#e8f7ef;color:#16794b}.pill.pending{background:#fff4df;color:#925400}
+.counter{font-size:27px;font-weight:800;color:var(--navy)}.footer{text-align:center;color:#78909e;font-size:12px;padding:25px}
+.history-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 4px;border-bottom:1px solid var(--line)}.history-row:last-child{border-bottom:0}
+.plate-link{background:transparent;color:var(--navy);padding:4px 0;font-size:17px;font-weight:800;text-align:left}.plate-link:hover{text-decoration:underline;color:var(--blue)}
+.history-meta{font-size:13px;color:var(--muted);margin-top:4px}.detail-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.detail-item{padding:15px 0;border-bottom:1px solid var(--line)}.detail-item:last-child{border-bottom:0}
+.photo-full{display:block;width:100%;max-width:100%;height:280px;max-height:none;min-height:220px;object-fit:contain;object-position:center center;background:#f2f6f8;border:1px solid var(--line);border-radius:10px;margin:12px 0;cursor:zoom-in}.base-photo-caption{font-size:12px;color:var(--muted);margin-top:-6px;margin-bottom:10px}
+.photo-viewer{position:fixed;inset:0;background:rgba(4,20,31,.94);z-index:9999;display:flex;align-items:center;justify-content:center;padding:55px 18px 20px}
+.photo-viewer img{max-width:100%;max-height:100%;object-fit:contain}.photo-viewer button{position:absolute;top:14px;right:16px;background:white;color:var(--navy)}
+.metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.metric{border:1px solid var(--line);border-radius:12px;padding:17px;background:#fbfdfe}
+.metric .counter{font-size:32px}.metric.apto{border-left:5px solid var(--green)}.metric.oficina{border-left:5px solid var(--orange)}
+.chart-row{display:grid;grid-template-columns:100px 1fr 42px;align-items:center;gap:10px;margin:13px 0;font-size:13px}
+.chart-track{height:15px;background:#edf2f5;border-radius:20px;overflow:hidden}.chart-fill{height:100%;border-radius:20px;min-width:0}.chart-fill.apto{background:#22a06b}.chart-fill.oficina{background:#e39a2d}.chart-fill.base{background:#087da5}.chart-fill.nao{background:#b42318}
+.vehicle-card{border:1px solid var(--line);border-radius:12px;padding:15px;margin:12px 0}.vehicle-card h3{margin:0;color:var(--navy)}
+.vehicle-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+/* Interface administrativa: manter indicadores e gráficos do painel visíveis */
+#tab-fleet .record{box-shadow:none;border-color:transparent;padding:8px 0}
+#tab-fleet .vehicle-card{background:#fff;box-shadow:none}
+#tab-fleet .vehicle-card .field{margin:8px 0}
+#tab-fleet .vehicle-card{padding:12px 4px;border-width:0 0 1px;border-radius:0}
+#tab-fleet> .bar{margin-top:18px}
+.registration-box{margin:12px 0;border:1px solid var(--line);border-radius:12px;background:#fbfdfe}
+.registration-box summary{cursor:pointer;padding:13px 15px;color:var(--navy);font-weight:700;list-style:none}
+.registration-box summary::-webkit-details-marker{display:none}
+.registration-box form{padding:0 15px 14px}
+.additional-box{margin:18px 0;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fbfdfe}
+.additional-box summary{cursor:pointer;font-weight:700;color:var(--navy)}
+.issue-card{background:white;border:1px solid var(--line);border-radius:10px;padding:12px;margin:12px 0}
+.issue-card .field{margin:8px 0}
+.issue-remove{background:#fff0ef;color:var(--red);padding:7px 10px;font-size:12px}
+.issue-photo{font-size:13px}
+.vehicle-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.vehicle-summary-main{min-width:0}.vehicle-summary-main h3{margin:0;color:var(--navy);font-size:16px}.vehicle-edit-fields{border-top:1px solid var(--line);margin-top:12px;padding-top:8px}.vehicle-edit-fields[hidden]{display:none!important}.vehicle-edit-toggle{white-space:nowrap}.fleet-group-content .vehicle-card{padding:12px 0}.vehicle-card .bar{gap:10px}
+ .archive-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.archive-tabs button{background:#e8f1f5;color:var(--navy)}.archive-tabs button.active{background:var(--blue);color:#fff}.archive-panel{border-top:1px solid var(--line);padding-top:12px;margin-top:10px}.archive-panel h3{margin:4px 0 8px;color:var(--navy)}
+.fleet-subtabs{display:flex;gap:7px;flex-wrap:wrap;margin:16px 0}.fleet-subtabs button{background:#edf3f6;color:var(--navy);padding:9px 12px}.fleet-subtabs button.active{background:var(--navy);color:#fff}
+.fleet-search{max-width:360px}.fleet-group{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:#fff}.fleet-group summary{padding:13px 15px;cursor:pointer;font-weight:700;color:var(--navy)}.fleet-group-content{padding:0 15px 12px}.fleet-table-wrap{overflow:auto}.fleet-table{width:100%;border-collapse:collapse;font-size:13px;min-width:850px}.fleet-table th,.fleet-table td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.fleet-table th{background:#f5f8fa;color:#395466}.fleet-table input,.fleet-table select{max-width:180px;padding:7px;border:1px solid #cbd9e0;border-radius:7px}.metric-grid.five{grid-template-columns:repeat(5,minmax(0,1fr))}
+.fleet-kpi{position:relative;min-height:150px;overflow:hidden;background:linear-gradient(145deg,#fff 0%,#f4f9fb 100%);padding:15px 14px 12px}.fleet-kpi:after{content:"";position:absolute;width:88px;height:88px;border-radius:50%;right:-28px;top:-30px;background:rgba(8,125,165,.07)}.fleet-kpi-icon{display:flex;width:34px;height:34px;align-items:center;justify-content:center;border-radius:10px;background:#e5f3f7;color:var(--blue);font-size:21px;font-weight:900;margin-bottom:9px;animation:fleetKpiFloat 3.2s ease-in-out infinite}.fleet-kpi-icon.fleet-kpi-image{display:flex;width:64px;height:48px;min-width:64px;min-height:48px;align-items:center;justify-content:center;border-radius:12px;background:transparent;margin-bottom:6px;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:34px;line-height:1;visibility:visible;opacity:1}.fleet-kpi-icon.fleet-kpi-image svg{display:block}.fleet-kpi-apto .fleet-kpi-icon{background:#e6f6ed;color:#16794b}.fleet-kpi-workshop .fleet-kpi-icon{background:#fff2df;color:#a15c00}.fleet-kpi-base .fleet-kpi-icon{background:#e7f3fb;color:#087da5}.fleet-kpi-alert .fleet-kpi-icon{background:#fff0ef;color:#b42318}.fleet-kpi-caption{display:block;margin-top:5px;color:#718694;font-size:11px;line-height:1.25}.fleet-kpi .counter{position:relative;z-index:1}.fleet-kpi:nth-child(2) .fleet-kpi-icon{animation-delay:.25s}.fleet-kpi:nth-child(3) .fleet-kpi-icon{animation-delay:.5s}.fleet-kpi:nth-child(4) .fleet-kpi-icon{animation-delay:.75s}.fleet-kpi:nth-child(5) .fleet-kpi-icon{animation-delay:1s}@keyframes fleetKpiFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.metric.fleet-shortcut{cursor:pointer;transition:transform .15s,box-shadow .15s}.metric.fleet-shortcut:hover,.metric.fleet-shortcut:focus-visible{transform:translateY(-2px);box-shadow:0 0 0 2px #1683a5;outline:none}.metric.fleet-shortcut:focus-visible{outline:2px solid #1683a5;outline-offset:3px}
+/* Piloto visual interativo do painel principal — sem alterar dados ou regras */
+.wrap{max-width:1280px}
+#adminArea>.panel{border-radius:20px}
+#tab-fleet{padding-top:4px}
+#tab-fleet>.bar:first-child{padding:14px 16px;border:1px solid #dce9ee;border-radius:14px;background:linear-gradient(110deg,#f7fbfd,#edf7fa)}
+#tab-fleet>.bar:first-child>strong{font-size:18px;color:var(--navy)}
+#tab-fleet>.bar:first-child .bar{gap:8px}
+#tab-fleet>.bar:first-child select{background:#fff}
+.tabs{padding:6px;background:#edf4f7;border-radius:14px}
+.tabs button{transition:background .18s,transform .18s}
+.tabs button:hover{transform:translateY(-1px)}
+#tab-fleet .dashboard-kpis .fleet-kpi{min-height:168px;border-radius:16px;box-shadow:0 5px 18px #15384b0a;transition:transform .18s,box-shadow .18s}
+#tab-fleet .dashboard-kpis .fleet-kpi:hover{transform:translateY(-3px);box-shadow:0 9px 22px #15384b16}
+#tab-fleet .record{border:1px solid #e1ebef;border-radius:16px;padding:16px;background:#fff}
+#tab-fleet .record h3{color:var(--navy)}
+#tab-fleet .archive-tabs button{border-radius:9px}
+@media(max-width:800px){#tab-fleet>.bar:first-child{align-items:flex-start}#tab-fleet>.bar:first-child .bar{width:100%}}
+
+@media(max-width:800px){.metric-grid.five{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){#tab-fleet .vehicle-card{padding:12px 0}}.small-btn{padding:8px 11px;font-size:12px}
+@media(max-width:650px){.grid,.metric-grid{grid-template-columns:1fr}.top{padding:18px 14px}.panel{padding:16px}.login{margin:25px auto}.brand h1{font-size:19px}.vehicle-actions{grid-template-columns:1fr}}
+.fleet-motion{position:relative;display:flex;align-items:center;gap:18px;min-height:112px;margin:14px 0 18px;padding:18px 22px;border-radius:14px;overflow:hidden;color:#fff;background:linear-gradient(110deg,#062b49 0%,#075c7b 65%,#087da5 100%);box-shadow:0 5px 18px #062b4918}
+.fleet-motion-copy{position:relative;z-index:2;max-width:56%}.fleet-motion-copy strong{display:block;font-size:16px;letter-spacing:.2px}.fleet-motion-copy span{display:block;margin-top:5px;color:#d5edf2;font-size:13px;line-height:1.45}
+.fleet-motion-scene{position:absolute;right:0;bottom:0;width:48%;height:100%;overflow:hidden;opacity:.95}.fleet-motion-road{position:absolute;right:-2%;bottom:20px;width:105%;height:23px;background:#163e55;border-top:2px solid #70c5d0;border-bottom:2px solid #70c5d0;transform:skewX(-12deg)}.fleet-motion-road:after{content:"";position:absolute;left:0;right:0;top:9px;border-top:2px dashed #d8f5f4}
+.fleet-motion-truck{position:absolute;z-index:2;bottom:37px;left:-48px;font-size:35px;line-height:1;filter:drop-shadow(0 3px 2px #001c2b66);animation:fleetTruckDrive 8s linear infinite;will-change:left}.fleet-motion-glow{position:absolute;right:18%;top:14px;width:54px;height:54px;border-radius:50%;background:#8be3e7;opacity:.16;filter:blur(2px)}
+@keyframes fleetTruckDrive{0%{left:-48px}100%{left:calc(100% + 48px)}}
+@media(max-width:650px){.fleet-motion{min-height:132px;padding:16px}.fleet-motion-copy{max-width:72%}.fleet-motion-scene{width:55%;opacity:.72}.fleet-motion-truck{font-size:29px;animation-duration:7s}}
+@media(prefers-reduced-motion:reduce){.fleet-motion-truck{animation:none;left:42%}}
+
+/* REDESIGN ESTRUTURAL FROTA 360 — navegação lateral e área de trabalho */
+.brand{max-width:1500px}
+.wrap{max-width:1600px;margin:22px auto;padding:0 22px}
+#appView>.panel:first-child{border:0;border-radius:18px;padding:18px 24px;background:linear-gradient(110deg,#062b49,#075c7b);color:#fff;box-shadow:0 8px 24px #062b491c}
+#appView>.panel:first-child h2{color:#fff;font-size:22px;margin:0 0 4px}
+#appView>.panel:first-child .muted{color:#d7edf2}
+#appView>.panel:first-child #logoutBtn{background:#fff;color:#062b49}
+#adminArea>.panel{padding:26px;border:1px solid #e0eaf0;border-radius:22px;box-shadow:0 8px 30px #12384b0b}
+#adminArea>.panel>h2{font-size:24px;letter-spacing:-.35px;margin-bottom:5px}
+#adminArea>.panel>.muted{font-size:14px}
+.admin-shell{display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px;margin-top:24px;align-items:start}
+.admin-sidebar{position:sticky;top:16px;display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:0;padding:14px;background:#f2f7f9;border:1px solid #e1ebef;border-radius:18px;min-height:420px}
+.admin-sidebar .sidebar-label{padding:8px 10px 12px;font-size:10px;letter-spacing:1.5px;font-weight:800;color:#8296a2}
+.admin-sidebar button{display:flex;align-items:center;gap:12px;width:100%;padding:12px 11px;text-align:left;border:1px solid transparent;border-radius:12px;background:transparent;color:#355267;transition:background .18s,border-color .18s,transform .18s}
+.admin-sidebar button:hover{background:#e6f0f4;transform:translateX(2px)}
+.admin-sidebar button.active{background:#062b49;color:#fff;box-shadow:0 5px 14px #062b4924}
+.admin-sidebar button>span:last-child{display:flex;flex-direction:column;gap:3px}
+.admin-sidebar button strong{font-size:13px}
+.admin-sidebar button small{font-size:11px;font-weight:400;opacity:.75}
+.admin-sidebar .nav-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:#e0edf2;color:#087da5;font-size:20px}
+.admin-sidebar button.active .nav-icon{background:#ffffff20;color:#fff}
+.sidebar-note{margin-top:auto;padding:15px 11px 8px;border-top:1px solid #dce7ec;display:flex;flex-direction:column;gap:5px;color:#24475b}
+.sidebar-note-icon{font-size:20px;color:#19a9b8}
+.sidebar-note strong{font-size:12px;letter-spacing:1px}
+.sidebar-note small{font-size:11px;line-height:1.5;color:#718694}
+.admin-content{min-width:0}
+#tab-fleet>.bar:first-child{padding:18px 20px;border:1px solid #deeaef;border-radius:16px;background:linear-gradient(110deg,#f8fbfc,#edf6f8);margin-bottom:16px}
+#tab-fleet>.bar:first-child>strong{font-size:19px}
+#tab-fleet .dashboard-kpis{gap:14px;margin-bottom:18px}
+#tab-fleet .dashboard-kpis .fleet-kpi{min-height:158px;padding:18px;border:1px solid #e1ebef;border-radius:17px;background:linear-gradient(145deg,#fff,#f5fafb);box-shadow:0 5px 18px #12384b0a}
+#tab-fleet .dashboard-kpis .muted{font-size:12px;font-weight:600;color:#627786}
+#tab-fleet .dashboard-kpis .counter{font-size:34px;margin-top:3px}
+#tab-fleet .record{padding:18px;border:1px solid #e1ebef;border-radius:17px;background:#fff;box-shadow:0 4px 15px #12384b08}
+#tab-fleet .record h3{font-size:15px}
+#tab-fleet .fleet-motion{border-radius:17px;min-height:125px}
+#tab-fleet .archive-tabs{padding:5px;background:#f0f5f7;border-radius:12px}
+#tab-fleet .archive-tabs button{padding:10px 14px}
+#tab-fleet .archive-panel{border:1px solid #e1ebef;border-radius:14px;padding:16px;margin-top:12px}
+#tab-history,#tab-users{min-height:420px;padding:22px;border:1px solid #e1ebef;border-radius:17px;background:#fff}
+#tab-history>.bar strong,#tab-users>h3{font-size:19px;color:#062b49}
+#tab-history .field{max-width:560px}
+#tab-users .history-row{padding:16px 8px}
+#tab-fleet .fleet-subtabs{padding:6px;background:#f0f5f7;border-radius:12px}
+#tab-fleet .fleet-subtabs button{border-radius:9px}
+#tab-fleet .fleet-group{border-radius:14px;overflow:hidden}
+#tab-fleet .fleet-group summary{background:#f8fbfc}
+#tab-fleet .vehicle-card{padding:14px 8px}
+.footer{padding:30px 18px}
+@media(max-width:1050px){
+ .admin-shell{grid-template-columns:190px minmax(0,1fr);gap:14px}
+ #adminArea>.panel{padding:18px}
+ #tab-fleet>.bar:first-child .bar{gap:7px}
+}
+@media(max-width:760px){
+ .wrap{padding:0 10px;margin:12px auto}
+ #adminArea>.panel{padding:14px;border-radius:16px}
+ .admin-shell{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:16px}
+ .admin-sidebar{position:static;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px}
+ .admin-sidebar .sidebar-label,.sidebar-note{display:none}
+ .admin-sidebar button{justify-content:center;gap:6px;flex-direction:column;text-align:center;padding:9px 5px}
+ .admin-sidebar button>span:last-child{align-items:center}
+ .admin-sidebar button strong{font-size:11px}
+ .admin-sidebar button small{display:none}
+ .admin-sidebar .nav-icon{width:30px;height:30px;flex-basis:30px;font-size:17px}
+ .admin-content{width:100%}
+ #tab-fleet>.bar:first-child{padding:14px;gap:12px}
+ #tab-fleet>.bar:first-child .bar{width:100%;align-items:stretch}
+ #tab-fleet>.bar:first-child .bar button{flex:1}
+ #tab-fleet .dashboard-kpis .fleet-kpi{min-height:140px;padding:13px}
+ #tab-fleet .dashboard-kpis .counter{font-size:29px}
+ #tab-history,#tab-users{padding:15px}
+}
+@media(max-width:430px){
+ .admin-sidebar button{padding:8px 3px}
+ #tab-fleet>.bar:first-child .bar{display:grid;grid-template-columns:1fr 1fr}
+ #tab-fleet>.bar:first-child .bar label,#dashboardPeriod{grid-column:1/-1}
+ #tab-fleet>.bar:first-child .bar button{font-size:11px;padding:10px 7px}
+}
+
+
+/* Ordem prioritária solicitada: posição diária, gestão de veículos e ranking */
+.fleet-priority-section{display:flex;flex-direction:column;gap:16px;margin:16px 0 22px}
+.fleet-priority-section>.record{margin:0;border:1px solid #dce8ed;border-radius:17px;padding:18px;background:#fff;box-shadow:0 5px 18px #12384b08}
+.fleet-priority-section>.bar{margin:0}
+.fleet-priority-section .fleet-subtabs{margin:12px 0;padding:7px;background:#f0f5f7;border-radius:13px}
+.fleet-priority-section .fleet-subtabs button{border-radius:9px}
+.fleet-priority-section #vehiclesList{margin-top:10px}
+.fleet-priority-section .fleet-group{border-radius:13px}
+.fleet-priority-section .fleet-motion{margin-top:0}
+.fleet-priority-section .fleet-kpi{min-height:145px}
+@media(max-width:760px){.fleet-priority-section>.record{padding:14px}.fleet-priority-section .fleet-subtabs{gap:6px}.fleet-priority-section .fleet-subtabs button{font-size:11px;padding:8px 9px}}
+
+
+/* Menu rápido recolhível com acesso direto a todos os tópicos */
+.menu-toggle{position:fixed;left:18px;top:18px;z-index:12001;width:48px;height:48px;padding:11px;border-radius:13px;background:#062b49;box-shadow:0 5px 18px #062b4933;display:flex;flex-direction:column;justify-content:center;gap:5px}
+.menu-toggle span{display:block;width:24px;height:3px;border-radius:4px;background:#fff}
+.menu-backdrop{position:fixed;inset:0;z-index:12002;background:rgba(3,20,31,.48);backdrop-filter:blur(2px)}
+.quick-menu{position:fixed;z-index:12003;left:0;top:0;bottom:0;width:min(340px,88vw);padding:20px 16px;background:#f8fbfc;box-shadow:12px 0 35px #001c2b33;overflow-y:auto;transform:translateX(0);animation:menuSlideIn .2s ease-out}
+.quick-menu.hidden{display:none!important}
+@keyframes menuSlideIn{from{transform:translateX(-18px);opacity:.7}to{transform:translateX(0);opacity:1}}
+.quick-menu-head{display:flex;align-items:center;justify-content:space-between;padding:8px 4px 18px;border-bottom:1px solid #dce7ec;color:#062b49;letter-spacing:1px;font-size:13px}
+.quick-menu-head button{width:34px;height:34px;padding:0;border-radius:9px;background:#e7f0f4;color:#062b49;font-size:24px;line-height:1}
+.quick-menu-links{display:flex;flex-direction:column;gap:6px;padding-top:14px}
+.quick-menu-links button{display:flex;align-items:center;gap:12px;width:100%;padding:13px 12px;text-align:left;border-radius:11px;background:transparent;color:#24475b;font-size:17px}
+.quick-menu-links button span{font-size:13px;font-weight:700}
+.quick-menu-links button:hover,.quick-menu-links button:focus-visible{background:#e5f1f5;outline:2px solid #a9d4df}
+body.menu-open{overflow:hidden}
+@media(max-width:760px){.menu-toggle{left:10px;top:10px;width:44px;height:44px}.top{padding-left:62px}.quick-menu{width:min(320px,88vw)}}
+
+/* O menu é sobreposto à página; não ocupa colunas do conteúdo administrativo */
+.admin-shell{display:block!important}
+.admin-content{width:100%;min-width:0}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand"><div><small>GESTÃO OPERACIONAL</small><h1>AGUAS DO RIO - RECUPERAÇÃO DE CORTADOS - FROTA NEGOCIAE</h1><div class="product">Frota 360 · Gestão de Frota · Inspeção · Controle</div></div><div id="userBadge" class="hidden" style="text-align:right;font-size:13px"></div></div></header>
+<main class="wrap">
+<section id="publicView" class="hidden"><div class="panel">
+<h2>Checklist diário de veículos</h2><p class="muted">Águas do Rio · Preencha todos os dados e verifique os nove itens do veículo.</p>
+<div id="publicMsg" class="status hidden"></div><form id="publicForm">
+<div class="grid">
+<div class="field"><label>Empresa</label><input value="Águas do Rio" readonly></div>
+<div class="field"><label>Equipe / Código da equipe *</label><input id="pubTeam" placeholder="Ex.: RIOSETCS-001" required></div>
+<div class="field"><label>Veículo / Placa *</label><input id="pubVehicle" placeholder="Digite a placa ou identificação" required></div>
+<div class="field"><label>Líder responsável *</label><input id="pubLeader" required></div>
+<div class="field"><label>Colaborador 1</label><input id="pubCollab1"></div>
+<div class="field"><label>Colaborador 2</label><input id="pubCollab2"></div>
+</div>
+<p class="muted">Data e horário do envio serão registrados automaticamente.</p><div id="publicChecklist"></div>
+<details class="additional-box" id="additionalIssuesBox"><summary>＋ Registrar problema adicional (fora do checklist)</summary>
+<p class="muted">Use esta área para defeitos não previstos nos nove itens, como ar-condicionado, limpador, bateria ou falhas mecânicas.</p>
+<div id="additionalIssuesList"></div>
+<button type="button" class="secondary" id="addIssueBtn">＋ Adicionar outro problema</button>
+</details>
+<button type="submit" id="publicSubmit">Enviar checklist</button>
+</form></div></section>
+
+<section id="loginView" class="panel login">
+<h2>Acessar o painel administrativo</h2><p class="muted">Entre com seu e-mail e senha cadastrados.</p>
+<form id="loginForm"><div class="field"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required></div>
+<div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required></div>
+<button style="width:100%" type="submit">Entrar</button></form><div id="loginMsg" class="status hidden"></div>
+</section>
+
+<section id="appView" class="hidden">
+<div class="panel"><div class="bar"><div><h2 id="welcome">Bem-vindo</h2><div class="muted" id="roleText">Acesso administrativo</div></div><button class="secondary" id="logoutBtn">Sair</button></div><div id="appMsg" class="status hidden"></div></div>
+<div id="adminArea" class="hidden"><div class="panel">
+<h2>Painel administrativo</h2><div class="muted">Acompanhamento da frota, histórico de inspeções e gestão de usuários.</div>
+<div class="admin-shell">
+<button type="button" id="menuToggle" class="menu-toggle" aria-label="Abrir menu" aria-expanded="false"><span></span><span></span><span></span></button>
+<div id="menuBackdrop" class="menu-backdrop hidden"></div>
+<nav id="quickMenu" class="quick-menu hidden" aria-label="Atalhos do painel">
+<div class="quick-menu-head"><strong>MENU DO PAINEL</strong><button type="button" id="menuClose" aria-label="Fechar menu">×</button></div>
+<div class="quick-menu-links">
+<button type="button" data-jump="fleet-position">📊 <span>Posição diária e mensal</span></button>
+<button type="button" data-jump="vehicle-management">🚘 <span>Gestão de veículos</span></button>
+<button type="button" data-jump="duration-ranking">⏱️ <span>Tempo de permanência</span></button>
+<button type="button" data-jump="inspection-indicators">📋 <span>Indicadores de inspeções</span></button>
+<button type="button" data-jump="nonconformities">⚠️ <span>Não conformidades</span></button>
+<button type="button" data-jump="vehicle-alerts">🚨 <span>Alertas de veículos</span></button>
+<button type="button" data-jump="daily-summary">📅 <span>Resumo diário</span></button>
+<button type="button" data-jump="archives">🗂️ <span>Consultas e arquivos</span></button>
+<button type="button" data-jump="team-control">👥 <span>Controle de equipes</span></button>
+<button type="button" data-jump="fleet-animation">🚚 <span>Frota em movimento</span></button>
+<button type="button" data-jump="history-tab" data-tab-jump="history">🧾 <span>Histórico de inspeções</span></button>
+<button type="button" data-jump="users-tab" data-tab-jump="users">👤 <span>Usuários e acessos</span></button>
+</div></nav>
+<div class="admin-content">
+<div id="tab-fleet">
+<div class="bar"><strong>Painel gerencial da frota</strong><div class="bar"><label class="muted" for="dashboardPeriod">Período das inspeções</label><select id="dashboardPeriod" style="padding:10px;border:1px solid #cbd9e0;border-radius:9px"><option value="month">Mês atual e próximos</option></select><button class="secondary" id="exportFleetPdf">Exportar todas as abas em PDF</button><button class="secondary" id="refreshFleet">Atualizar painel</button></div></div>
+<div class="fleet-motion" id="fleet-animation" role="img" aria-label="Ilustração animada de um caminhão em movimento, representando o monitoramento da frota">
+ <div class="fleet-motion-copy"><strong>Frota 360 · Em movimento</strong><span>Monitoramento operacional de veículos, equipes e manutenção em tempo real.</span></div>
+ <div class="fleet-motion-scene" aria-hidden="true"><div class="fleet-motion-glow"></div><div class="fleet-motion-truck">🚚</div><div class="fleet-motion-road"></div></div>
+</div>
+<section class="fleet-priority-section" aria-label="Posição e gestão da frota">
+<div class="bar"><strong>Resumo da frota</strong><span class="muted">Indicadores organizados por período, sem repetir a posição da frota</span></div><div class="record" id="fleet-position"><div class="bar"><h3>Posição diária e comparação mensal</h3><div class="bar"><button type="button" class="secondary small-btn active" id="fleetSummaryDaily">Diário</button><button type="button" class="secondary small-btn" id="fleetSummaryMonthly">Mensal</button></div></div><div class="grid"><div class="field" id="fleetSummaryDayField"><label>Consultar posição da frota em</label><input type="date" id="fleetSummaryDay" aria-label="Escolher data da posição diária"></div><div class="field" id="fleetSummaryMonthField" hidden><label for="fleetSummaryMonth">Mês de referência</label><input type="month" id="fleetSummaryMonth"></div></div><div id="fleetSummaryDailyPanel"><div class="metric-grid five fleet-kpi-grid" style="margin-top:12px"><div class="metric fleet-shortcut fleet-kpi fleet-kpi-total" role="button" tabindex="0" data-fleet-shortcut="todos" aria-label="Abrir todos os veículos"><span class="fleet-kpi-icon fleet-kpi-image" aria-hidden="true">🚗</span><div class="muted">Total de veículos</div><div class="counter" id="fleetDailyTotal">0</div><span class="fleet-kpi-caption">Frota monitorada</span></div><div class="metric apto fleet-shortcut fleet-kpi fleet-kpi-apto" role="button" tabindex="0" data-fleet-shortcut="aptos" aria-label="Abrir veículos aptos"><span class="fleet-kpi-icon fleet-kpi-image" aria-hidden="true">✅</span><div class="muted">Veículos aptos</div><div class="counter" id="fleetDailyApto">0</div><span class="fleet-kpi-caption">Liberados para operação</span></div><div class="metric oficina fleet-shortcut fleet-kpi fleet-kpi-workshop" role="button" tabindex="0" data-fleet-shortcut="oficina" aria-label="Abrir veículos na oficina"><span class="fleet-kpi-icon fleet-kpi-image" aria-hidden="true">🔧</span><div class="muted">Veículos na oficina</div><div class="counter" id="fleetDailyWorkshop">0</div><span class="fleet-kpi-caption">Em manutenção</span></div><div class="metric fleet-shortcut fleet-kpi fleet-kpi-base" role="button" tabindex="0" data-fleet-shortcut="base" aria-label="Abrir veículos na base"><span class="fleet-kpi-icon fleet-kpi-image" aria-hidden="true">🚩</span><div class="muted">Entradas registradas na base hoje</div><div class="counter" id="fleetDailyBase">0</div><span class="fleet-kpi-caption">Movimentações de hoje</span></div><div class="metric fleet-shortcut fleet-kpi fleet-kpi-alert" role="button" tabindex="0" data-fleet-shortcut="naoaptos" aria-label="Abrir veículos não aptos"><span class="fleet-kpi-icon fleet-kpi-image" aria-hidden="true">⚠️</span><div class="muted">Veículos não aptos</div><div class="counter" id="fleetDailyNotApto">0</div><span class="fleet-kpi-caption">Precisam de atenção</span></div></div></div><div id="fleetSummaryMonthlyPanel" hidden><div class="grid"><div class="record"><h3 id="fleetMonthCurrentTitle">Mês selecionado</h3><div class="metric-grid five"><div class="metric"><div class="muted">Entradas na base</div><div class="counter" id="fleetMonthBaseIn">0</div></div><div class="metric"><div class="muted">Saídas da base</div><div class="counter" id="fleetMonthBaseOut">0</div></div><div class="metric"><div class="muted">Entradas na oficina</div><div class="counter" id="fleetMonthWorkshopIn">0</div></div><div class="metric"><div class="muted">Saídas da oficina</div><div class="counter" id="fleetMonthWorkshopOut">0</div></div><div class="metric"><div class="muted">Checklists</div><div class="counter" id="fleetMonthChecks">0</div></div></div></div><div class="record"><h3 id="fleetMonthPreviousTitle">Mês anterior</h3><div class="metric-grid five"><div class="metric"><div class="muted">Entradas na base</div><div class="counter" id="fleetPrevBaseIn">0</div></div><div class="metric"><div class="muted">Saídas da base</div><div class="counter" id="fleetPrevBaseOut">0</div></div><div class="metric"><div class="muted">Entradas na oficina</div><div class="counter" id="fleetPrevWorkshopIn">0</div></div><div class="metric"><div class="muted">Saídas da oficina</div><div class="counter" id="fleetPrevWorkshopOut">0</div></div><div class="metric"><div class="muted">Checklists</div><div class="counter" id="fleetPrevChecks">0</div></div></div></div></div></div><p class="muted" id="fleetSummaryNote">Resumo atualizado com os dados disponíveis.</p>
+<div id="vehicleRegistrationHome" style="display:none"><details class="registration-box" id="vehicleRegistration"><summary id="vehicleRegistrationSummary">＋ Cadastrar veículo</summary><form id="vehicleForm">
+<div class="grid"><div class="field"><label>Placa / Identificação *</label><input id="vehiclePlate" placeholder="Ex.: ABC1D23" required autocomplete="off"></div>
+<div class="field"><label>Empresa / Unidade</label><input id="vehicleCompany" value="Águas do Rio"></div>
+<div class="field"><label>Líder responsável *</label><select id="vehicleLeader" required><option value="">Selecione o líder</option><option value="Rafael">Rafael</option><option value="Maycon">Maycon</option><option value="Marlon Generoso">Marlon Generoso</option><option value="Emerson">Emerson</option><option value="Ricardo">Ricardo</option><option value="Daniel">Daniel</option><option value="Supervisor Alamino">Supervisor Alamino</option><option value="Supervisor Ivonildo">Supervisor Ivonildo</option><option value="Coordenador Arthur">Coordenador Arthur</option></select></div>
+<div class="field"><label>Situação inicial *</label><select id="vehicleInitialStatus" required><option value="Apto">Apto</option><option value="Na oficina">Na oficina</option><option value="Aguardando chamado/Oficina">Aguardando chamado/Oficina</option></select></div></div>
+<div class="field" id="vehicleServiceField" style="display:none"><label id="vehicleServiceLabel">Motivo / serviço *</label><textarea id="vehicleService" placeholder="Descreva o serviço ou chamado solicitado"></textarea></div>
+<button type="submit" id="saveVehicleBtn">Cadastrar veículo</button></form></details></div>
+<div class="bar" id="vehicle-management"><h3>Gestão de veículos</h3><span class="muted" id="vehicleCountLabel"></span></div>
+<div class="field fleet-search"><label>Buscar por placa ou líder</label><input id="fleetSearch" placeholder="Digite a placa ou nome do líder"></div>
+<div class="fleet-subtabs" id="fleetSubtabs">
+<button type="button" class="active" data-fleet-view="todos">Todos os veículos</button><button type="button" data-fleet-view="oficina">Oficina</button><button type="button" data-fleet-view="aguardando">Aguardando chamado/Oficina</button><button type="button" data-fleet-view="aptos">Aptos</button><button type="button" data-fleet-view="naoaptos">Não aptos</button><button type="button" data-fleet-view="base">Na base</button><button type="button" data-fleet-view="cadastro">Cadastrar veículos</button><button type="button" data-fleet-view="excluir">Excluir veículos</button>
+</div>
+<div id="vehiclesList" class="muted">Carregando veículos...</div>
+<div class="record" id="duration-ranking"><h3>Tempo de permanência — Base e Oficina</h3><p class="muted">Clique para consultar os veículos que mais permaneceram em cada situação, incluindo períodos já encerrados.</p><div class="grid"><button type="button" class="secondary" id="showBaseRanking">Ver ranking — Na base</button><button type="button" class="secondary" id="showWorkshopRanking">Ver ranking — Oficina</button></div><div id="statusDurationRanking" class="muted" style="margin-top:12px">Selecione um dos rankings para consultar.</div></div>
+</section>
+
+<div class="metric-grid five fleet-kpi-grid dashboard-kpis" id="inspection-indicators" style="margin-top:14px">
+<div class="metric fleet-kpi fleet-kpi-total"><span class="fleet-kpi-icon fleet-kpi-image" aria-hidden="true">📋</span><div class="muted">Checklists recebidos</div><div class="counter" id="dashInspections">0</div><span class="fleet-kpi-caption">Registros no período selecionado</span></div>
+<div class="metric fleet-kpi fleet-kpi-apto"><span class="fleet-kpi-icon fleet-kpi-image" aria-hidden="true">🚗</span><div class="muted">Placas inspecionadas</div><div class="counter" id="dashDistinct">0</div><span class="fleet-kpi-caption">Veículos verificados</span></div>
+<div class="metric fleet-kpi fleet-kpi-base"><span class="fleet-kpi-icon fleet-kpi-image" aria-hidden="true">🔎</span><div class="muted">Veículos sem inspeção</div><div class="counter" id="dashMissing">0</div><span class="fleet-kpi-caption">Aguardando verificação</span></div>
+<div class="metric fleet-kpi fleet-kpi-workshop"><span class="fleet-kpi-icon fleet-kpi-image" aria-hidden="true">📊</span><div class="muted">Frota inspecionada</div><div class="counter" id="dashCoverage">0%</div><span class="fleet-kpi-caption">Cobertura da frota</span></div>
+<div class="metric fleet-kpi fleet-kpi-alert"><span class="fleet-kpi-icon fleet-kpi-image" aria-hidden="true">⚠️</span><div class="muted">Não conformidades</div><div class="counter" id="dashBad">0</div><span class="fleet-kpi-caption">Itens que exigem atenção</span></div>
+</div>
+<div class="grid" style="margin-top:12px">
+<div class="record" id="nonconformities"><h3>Itens com mais não conformidades</h3><div id="dashRanking" class="muted">Carregando dados...</div></div>
+<div class="record" id="vehicle-alerts"><button type="button" class="secondary" id="vehicleAlertsToggle" aria-expanded="false" aria-controls="dashAlerts" onclick="toggleVehicleAlerts()" style="width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left"><span><strong>Alertas de veículos</strong> <span class="muted" id="dashWorkshopAlertCount">0 em manutenção</span></span><span id="vehicleAlertsArrow" aria-hidden="true">▸</span></button><div id="dashAlerts" class="muted hidden" style="margin-top:12px">Carregando dados...</div></div>
+</div>
+<div class="record" id="daily-summary"><h3>Resumo diário — hoje</h3><div class="metric-grid four fleet-kpi-grid" style="margin-top:10px"><div class="metric fleet-kpi fleet-kpi-total"><span class="fleet-kpi-icon fleet-kpi-image" aria-hidden="true">📋</span><div class="muted">Checklists hoje</div><div class="counter" id="dashDailyInspections">0</div><span class="fleet-kpi-caption">Inspeções recebidas hoje</span></div><div class="metric fleet-kpi fleet-kpi-apto"><span class="fleet-kpi-icon fleet-kpi-image" aria-hidden="true">🚗</span><div class="muted">Veículos inspecionados</div><div class="counter" id="dashDailyDistinct">0</div><span class="fleet-kpi-caption">Veículos únicos verificados</span></div><div class="metric fleet-kpi fleet-kpi-base"><span class="fleet-kpi-icon fleet-kpi-image" aria-hidden="true">👥</span><div class="muted">Equipes atendidas</div><div class="counter" id="dashDailyTeams">0</div><span class="fleet-kpi-caption">Equipes com checklist enviado</span></div><div class="metric fleet-kpi fleet-kpi-alert"><span class="fleet-kpi-icon fleet-kpi-image" aria-hidden="true">⚠️</span><div class="muted">Não conformidades</div><div class="counter" id="dashDailyBad">0</div><span class="fleet-kpi-caption">Itens que precisam de atenção</span></div></div><p class="muted" id="dailySummaryDate"></p></div><div class="record" id="archives"><h3>Consultas e arquivos</h3><p class="muted">Escolha uma aba para abrir somente a consulta desejada.</p><div class="archive-tabs"><button type="button" class="secondary small-btn" data-archive-tab="daily">Relatórios diários arquivados</button><button type="button" class="secondary small-btn" data-archive-tab="monthly">Inspeções por mês</button></div><div id="archiveDailyPanel" class="archive-panel hidden"><h3>Relatórios diários arquivados</h3><p class="muted">Consulte os checklists e resultados de cada dia. Escolha uma data para visualizar o relatório em PDF.</p><div id="dailyArchiveList" class="muted">Carregando arquivo diário...</div></div><div id="archiveMonthlyPanel" class="archive-panel hidden"><h3>Inspeções por mês</h3><div id="dashTrend" class="muted">Carregando dados...</div><h3 style="margin-top:18px">Relatórios mensais arquivados</h3><p class="muted">Consulte e baixe os relatórios dos meses anteriores.</p><div id="monthlyArchiveList" class="muted">Carregando arquivo mensal...</div></div></div>
+<div class="record" id="team-control"><div class="bar"><h3>Controle de equipes — mês atual</h3><button type="button" class="secondary small-btn" id="refreshTeams">Atualizar equipes</button></div><p class="muted">Cadastre a relação oficial de equipes esperadas. O painel compara essa relação com os checklists recebidos no mês.</p><form id="teamRegisterForm" class="grid"><div class="field"><label>Nome da equipe</label><input id="teamRegisterName" placeholder="Nome/código da equipe" required></div><div class="field" style="align-self:end"><button type="submit">Cadastrar equipe</button></div></form><div id="teamStatusList" class="muted">Carregando equipes...</div></div>
+</div>
+<div hidden aria-hidden="true"><div class="metric-grid five" style="margin-top:12px">
+<div class="metric apto"><div class="muted">Total de veículos</div><div class="counter" id="countTotal">0</div></div>
+<div class="metric apto"><div class="muted">Aptos</div><div class="counter" id="countApto">0</div></div>
+<div class="metric oficina"><div class="muted">Na oficina</div><div class="counter" id="countOficina">0</div></div>
+<div class="metric"><div class="muted">Não aptos</div><div class="counter" id="countNaoApto">0</div></div>
+<div class="metric"><div class="muted">Na base</div><div class="counter" id="countBase">0</div></div>
+</div>
+<div class="record"><h3>Distribuição da frota</h3><div class="chart-row"><span>Aptos</span><div class="chart-track"><div id="barApto" class="chart-fill apto"></div></div><strong id="chartApto">0</strong></div>
+<div class="chart-row"><span>Na oficina</span><div class="chart-track"><div id="barOficina" class="chart-fill oficina"></div></div><strong id="chartOficina">0</strong></div><div class="chart-row"><span>Não aptos</span><div class="chart-track"><div id="barNaoApto" class="chart-fill nao"></div></div><strong id="chartNaoApto">0</strong></div><div class="chart-row"><span>Na base</span><div class="chart-track"><div id="barBase" class="chart-fill base"></div></div><strong id="chartBase">0</strong></div><div class="muted" id="fleetTotal">Total: 0 veículos</div></div></div>
+
+
+
+</div>
+
+<div id="tab-history" class="hidden" data-menu-section="history-tab"><div class="bar"><strong>Inspeções registradas</strong><button class="secondary" id="refreshHistory">Atualizar</button></div><div class="field"><label for="historySearch">Buscar por placa, equipe ou líder</label><input id="historySearch" placeholder="Digite a placa, equipe ou líder"></div>
+<div id="historyList" class="muted" style="margin-top:12px">Carregando registros...</div><div id="historyDetail" class="hidden" style="margin-top:16px"></div></div>
+
+<div id="tab-users" class="hidden" data-menu-section="users-tab"><h3>Usuários cadastrados</h3><div id="usersList" class="muted">Carregando usuários...</div><h3 style="margin-top:20px">Cadastro e acesso</h3>
+<p class="muted">Por segurança, a criação de contas é feita pelo administrador no painel de autenticação do Supabase. Não colocamos uma chave secreta no navegador.</p>
+<ol class="muted"><li>No Supabase, abra Authentication → Users.</li><li>Clique em Add user e informe e-mail e senha.</li><li>O perfil será criado automaticamente com a função padrão.</li><li>Para promover alguém a administrador, isso deverá ser feito por procedimento seguro no banco.</li></ol></div>
+</div>
+</div>
+</div></div>
+</section></main>
+<div class="footer">AGUAS DO RIO - RECUPERAÇÃO DE CORTADOS - FROTA NEGOCIAE</div>
+<div id="photoViewer" class="photo-viewer hidden" role="dialog" aria-modal="true" aria-label="Visualização da foto"><button type="button" id="closePhotoViewer">Fechar ✕</button><img id="photoViewerImage" src="" alt="Foto ampliada"></div>
+
+<script>
+const SUPABASE_URL='https://aypdvilwkritqxwfwtjt.supabase.co';
+const SUPABASE_KEY='sb_publishable_zDxR_mdhlR_f_eJuesZyFw_ziI3Uzie';
+const FUNCTION_URL=SUPABASE_URL+'/functions/v1/hyper-endpoint';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const items=['Pneus','Faróis e lanternas','Retrovisores','Para-brisa e vidros','Limpeza e organização','Estepe','Macaco','Chave de roda','Triângulo'];
+let currentUser=null,currentProfile=null,vehiclesCache=[],fleetChannel=null,inspectionsCache=[],baseEventsCache=[],baseRecordsCache=[],workshopEventsCache=[],dailySnapshotsCache=[],dailySnapshotTableReady=false,dashboardPeriod="month";
+let inspectionPhotoFiles={};
+const $=id=>document.getElementById(id);
+const isPublicForm=new URLSearchParams(location.search).get('form')==='equipes';
+
+function message(id,text,type=''){const el=$(id);el.textContent=text;el.className='status '+type;el.classList.remove('hidden')}
+function hide(id){$(id).classList.add('hidden')}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderChecklist(target,prefix){
+ if(prefix==='pub')inspectionPhotoFiles={};
+ $(target).innerHTML=items.map((name,i)=>`<div class="item"><h3>${i+1}. ${name}</h3><div class="choices"><label><input type="radio" name="${prefix}result${i}" value="Conforme" required> Conforme</label><label><input type="radio" name="${prefix}result${i}" value="Não conforme" required> Não conforme</label></div><div class="field"><label>Observação (se necessário)</label><textarea id="${prefix}obs${i}" placeholder="Descreva o problema, se houver"></textarea></div><div class="field"><label>Fotos (opcionais)</label><input id="${prefix}photo${i}" type="file" accept="image/*" capture="environment" class="hidden"><button type="button" class="secondary small-btn" id="${prefix}addPhoto${i}">＋ Adicionar foto pela câmera</button><div class="muted" id="${prefix}photoCount${i}">Nenhuma foto adicionada.</div><div id="${prefix}photoList${i}"></div></div><div class="field"><label>Ou escolher várias fotos da galeria (opcional)</label><input id="${prefix}gallery${i}" type="file" accept="image/*" multiple></div></div>`).join('');
+ if(prefix==='pub')items.forEach((name,i)=>{
+  const cameraInput=$('pubphoto'+i),galleryInput=$('pubgallery'+i),addButton=$('pubaddPhoto'+i);
+  const addFiles=selected=>{
+   if(!selected.length)return;
+   const bucket=inspectionPhotoFiles[i]||(inspectionPhotoFiles[i]=[]);
+   bucket.push(...selected);
+   $('pubphotoCount'+i).textContent=bucket.length+' foto(s) adicionada(s) neste item.';
+   $('pubphotoList'+i).innerHTML=bucket.map((file,index)=>`<div class="bar" style="justify-content:flex-start;margin-top:6px"><span class="muted">${index+1}. ${escapeHtml(file.name||'Foto')}</span><button type="button" class="danger small-btn" data-remove-photo="${i}:${index}">Remover</button></div>`).join('');
+  };
+  addButton.addEventListener('click',()=>cameraInput.click());
+  cameraInput.addEventListener('change',()=>{addFiles(Array.from(cameraInput.files||[]));cameraInput.value='';});
+  galleryInput.addEventListener('change',()=>{addFiles(Array.from(galleryInput.files||[]));galleryInput.value='';});
+ });
+ if(prefix==='pub')$(target).addEventListener('click',e=>{
+  const remove=e.target.closest('[data-remove-photo]');if(!remove)return;
+  const [itemIndex,fileIndex]=remove.dataset.removePhoto.split(':').map(Number);
+  inspectionPhotoFiles[itemIndex].splice(fileIndex,1);
+  const bucket=inspectionPhotoFiles[itemIndex];
+  $('pubphotoCount'+itemIndex).textContent=bucket.length?bucket.length+' foto(s) adicionada(s) neste item.':'Nenhuma foto adicionada.';
+  $('pubphotoList'+itemIndex).innerHTML=bucket.map((file,index)=>`<div class="bar" style="justify-content:flex-start;margin-top:6px"><span class="muted">${index+1}. ${escapeHtml(file.name||'Foto')}</span><button type="button" class="danger small-btn" data-remove-photo="${itemIndex}:${index}">Remover</button></div>`).join('');
+ });
+}
+
+/* OTIMIZAÇÃO AUTOMÁTICA DAS FOTOS DO FORMULÁRIO */
+async function compressInspectionPhoto(file){
+ if(!file||!file.type.startsWith('image/'))throw new Error('Selecione uma foto em formato de imagem (JPG, PNG ou WebP).');
+ if(file.size>20*1024*1024)throw new Error('A foto original ultrapassa 20 MB. Reduza o arquivo ou tire uma nova foto.');
+ let source=null,bitmap=null;
+ try{
+  if('createImageBitmap' in window){bitmap=await createImageBitmap(file);source=bitmap;}
+  else {source=await new Promise((resolve,reject)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('O celular não conseguiu abrir esta foto. Tente enviar em JPG.'))};img.src=url;});}
+  const maxSide=1400,scale=Math.min(1,maxSide/Math.max(source.width,source.height));
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(source.width*scale));canvas.height=Math.max(1,Math.round(source.height*scale));
+  const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw new Error('Não foi possível preparar a foto neste aparelho.');
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(source,0,0,canvas.width,canvas.height);
+  let quality=.78,blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+  while(blob&&blob.size>450*1024&&quality>.48){quality-=.06;blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));}
+  if(!blob)throw new Error('Não foi possível converter a foto. Tente outra imagem em JPG.');
+  if(blob.size>550*1024){
+   const smaller=document.createElement('canvas');smaller.width=Math.round(canvas.width*.78);smaller.height=Math.round(canvas.height*.78);
+   smaller.getContext('2d',{alpha:false}).drawImage(canvas,0,0,smaller.width,smaller.height);
+   blob=await new Promise(resolve=>smaller.toBlob(resolve,'image/jpeg',.56));
+  }
+  if(!blob)throw new Error('Não foi possível otimizar a foto.');
+  const base=(file.name||'foto').replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9_-]/g,'_');
+  return new File([blob],base+'_otimizada.jpg',{type:'image/jpeg',lastModified:Date.now()});
+ }catch(err){if(err instanceof Error)throw err;throw new Error('Falha ao processar a foto. Tente enviar uma imagem JPG.');}
+ finally{if(bitmap&&bitmap.close)bitmap.close();}
+}
+
+/* PROBLEMAS ADICIONAIS FORA DO CHECKLIST */
+let additionalIssueCount=0;
+function addAdditionalIssue(){
+const index=additionalIssueCount++,wrap=document.createElement('div');wrap.className='issue-card';wrap.dataset.issue=index;
+wrap.innerHTML=`<div class="bar"><strong>Problema adicional</strong><button type="button" class="issue-remove" data-remove-issue="${index}">Remover</button></div>
+<div class="field"><label>Tipo de problema *</label><select id="issue-type-${index}" required>
+<option value="">Selecione</option><option>Ar-condicionado</option><option>Limpador de para-brisa</option><option>Bateria</option><option>Defeito mecânico</option><option>Problema elétrico</option><option>Freios</option><option>Suspensão</option><option>Motor</option><option>Outro</option></select></div>
+<div class="field"><label>Descreva o problema *</label><textarea id="issue-description-${index}" placeholder="Informe o defeito identificado" required></textarea></div>
+<div class="field"><label>Foto pela câmera</label><input class="issue-photo" id="issue-photo-${index}" type="file" accept="image/*" capture="environment"></div><div class="field"><label>Ou escolher foto da galeria</label><input class="issue-gallery" id="issue-gallery-${index}" type="file" accept="image/*"></div>`;
+$('additionalIssuesList').appendChild(wrap);
+}
+$('addIssueBtn').addEventListener('click',addAdditionalIssue);
+$('additionalIssuesList').addEventListener('click',e=>{const btn=e.target.closest('[data-remove-issue]');if(btn)btn.closest('.issue-card').remove()});
+
+/* FORMULÁRIO PÚBLICO */
+async function submitPublicForm(e){
+e.preventDefault();const btn=$('publicSubmit');btn.disabled=true;btn.textContent='Preparando fotos...';hide('publicMsg');
+try{
+const team=$('pubTeam').value.trim(),vehicle=$('pubVehicle').value.trim(),leader=$('pubLeader').value.trim(),checklist=[],additionalIssues=[],formData=new FormData();
+for(let i=0;i<items.length;i++){
+const result=document.querySelector(`input[name="pubresult${i}"]:checked`)?.value;if(!result)throw new Error('Selecione Conforme ou Não conforme em todos os itens.');
+const observation=$('pubobs'+i).value.trim();checklist.push({item_name:items[i],result,observation:observation||null});
+const files=inspectionPhotoFiles[i]||[];for(let j=0;j<files.length;j++){message('publicMsg','Otimizando foto '+(j+1)+' de '+files.length+' do item '+items[i]+'...');const optimized=await compressInspectionPhoto(files[j]);formData.append('photo_'+i,optimized,optimized.name);}
+}
+let issuePhotoIndex=0;
+for(const card of $('additionalIssuesList').querySelectorAll('.issue-card')){
+const idx=card.dataset.issue,type=$('issue-type-'+idx).value,description=$('issue-description-'+idx).value.trim();
+if(!type||!description)throw new Error('Preencha o tipo e a descrição de todos os problemas adicionais ou remova os campos vazios.');
+const issue={issue_type:type,description};const file=$('issue-photo-'+idx).files[0]||$('issue-gallery-'+idx).files[0];
+if(file){message('publicMsg','Otimizando foto do problema adicional...');const optimized=await compressInspectionPhoto(file);formData.append('additional_photo_'+issuePhotoIndex,optimized,optimized.name);issue.photo_index=issuePhotoIndex;}
+additionalIssues.push(issue);issuePhotoIndex++;
+}
+formData.append('team_name',team);formData.append('vehicle_label',vehicle);formData.append('leader',leader);formData.append('collaborator_1',$('pubCollab1').value.trim());formData.append('collaborator_2',$('pubCollab2').value.trim());formData.append('items',JSON.stringify(checklist));formData.append('additional_issues',JSON.stringify(additionalIssues));
+btn.textContent='Enviando checklist...';message('publicMsg','Fotos preparadas. Enviando checklist com segurança...');const response=await fetch(FUNCTION_URL,{method:'POST',headers:{'apikey':SUPABASE_KEY},body:formData});const result=await response.json().catch(()=>({}));
+if(!response.ok)throw new Error(result.error||result.message||'Erro ao enviar. Código: '+response.status);
+message('publicMsg','Checklist enviado com sucesso! A equipe já consta como recebida no sistema.','success');$('publicForm').reset();$('additionalIssuesList').innerHTML='';$('additionalIssuesBox').open=false;additionalIssueCount=0;renderChecklist('publicChecklist','pub');
+}catch(err){message('publicMsg','Não foi possível enviar o checklist: '+err.message,'error')}
+finally{btn.disabled=false;btn.textContent='Enviar checklist'}
+}
+
+/* LOGIN — ACESSO SOMENTE ADMINISTRADOR */
+async function showApp(session){
+currentUser=session.user;const {data:profile,error}=await db.from('profiles').select('full_name,role').eq('id',currentUser.id).single();
+if(error||!profile){message('loginMsg','Não foi possível localizar seu perfil: '+(error?.message||'Perfil não encontrado'),'error');await db.auth.signOut();return}
+if(profile.role!=='admin'){message('loginMsg','Acesso restrito ao administrador.');await db.auth.signOut();return}
+currentProfile=profile;hide('loginView');$('appView').classList.remove('hidden');$('adminArea').classList.remove('hidden');$('userBadge').classList.remove('hidden');
+$('userBadge').innerHTML=escapeHtml(profile.full_name||currentUser.email)+'<br>Administrador';$('welcome').textContent='Olá, '+(profile.full_name||'administrador');$('roleText').textContent='Acesso de administrador';
+await Promise.all([loadHistory(),loadFleet(),loadUsers(),loadTeamStatus()]);startFleetRealtime();
+}
+
+/* HISTÓRICO E FOTOS — MANTIDOS */
+async function getInspections(){
+ const rows=[];let from=0,batchSize=500;
+ while(true){
+  const {data,error}=await db.from('inspections').select('id,team_name,vehicle_label,leader,collaborator_1,collaborator_2,inspection_date,status,inspection_items(id,item_name,result,observation,photo_path)').order('inspection_date',{ascending:false}).range(from,from+batchSize-1);
+  if(error)throw error;const page=data||[];rows.push(...page);if(page.length<batchSize)break;from+=batchSize;
+ }
+ if(!rows.length){inspectionsCache=[];return rows}
+ const byInspection={};
+ for(let i=0;i<rows.length;i+=500){const ids=rows.slice(i,i+500).map(r=>r.id);const extra=await db.from('inspection_additional_issues').select('id,inspection_id,issue_type,description,photo_path,created_at').in('inspection_id',ids).order('created_at',{ascending:true});if(extra.error)throw extra.error;for(const issue of extra.data||[])(byInspection[issue.inspection_id] ||= []).push(issue)}
+ const byItemPhotos={};for(let i=0;i<rows.length;i+=500){const ids=rows.slice(i,i+500).map(r=>r.id);const photoResult=await db.from('inspection_item_photos').select('id,inspection_id,item_name,photo_path,created_at').in('inspection_id',ids).order('created_at',{ascending:true});if(!photoResult.error){for(const photo of photoResult.data||[]){const key=photo.inspection_id+'|'+photo.item_name;(byItemPhotos[key]||(byItemPhotos[key]=[])).push(photo.photo_path)}}}for(const row of rows){row.additional_issues=byInspection[row.id]||[];for(const item of row.inspection_items||[]){item.photo_paths=[...new Set([...(item.photo_path?[item.photo_path]:[]),...(byItemPhotos[row.id+'|'+item.item_name]||[])])];}}inspectionsCache=rows;return rows
+}
+function formatInspectionDate(value){if(!value)return'Data não informada';const date=new Date(value);return Number.isNaN(date.getTime())?String(value):date.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}
+function openPhotoViewer(url,title){$('photoViewerImage').src=url;$('photoViewerImage').alt=title||'Foto ampliada';$('photoViewer').classList.remove('hidden')}
+function closePhotoViewer(){$('photoViewer').classList.add('hidden');$('photoViewerImage').src=''}
+async function renderInspectionRecord(r){
+const div=document.createElement('div');div.className='record';const bad=(r.inspection_items||[]).filter(x=>x.result==='Não conforme').length+(r.additional_issues||[]).length;
+div.innerHTML=`<div class="bar"><div><h3>${escapeHtml(r.team_name||'Equipe não informada')} · ${escapeHtml(r.vehicle_label||'Veículo não informado')}</h3><div class="muted">Data: ${escapeHtml(formatInspectionDate(r.inspection_date))} · Líder: ${escapeHtml(r.leader||'Não informado')}</div><div class="muted">Colaboradores: ${escapeHtml([r.collaborator_1,r.collaborator_2].filter(Boolean).join(' / ')||'Não informados')}</div></div><span class="pill ${bad?'bad':'good'}">${bad} não conformidade(s)</span></div>`;
+for(const it of r.inspection_items||[]){const line=document.createElement('div');line.className='detail-item';line.innerHTML=`<strong>${escapeHtml(it.item_name)}</strong>: <span class="pill ${it.result==='Não conforme'?'bad':'good'}">${escapeHtml(it.result)}</span>${it.observation?' — '+escapeHtml(it.observation):''}`;
+const photoPaths=it.photo_paths|| (it.photo_path?[it.photo_path]:[]);for(const path of photoPaths){const {data:file,error}=await db.storage.from('frota360-fotos').createSignedUrl(path,3600);if(!error&&file?.signedUrl){const img=document.createElement('img');img.className='photo-full';img.loading='lazy';img.src=file.signedUrl;img.alt='Foto '+it.item_name;img.title='Clique para ampliar a foto';img.addEventListener('click',()=>openPhotoViewer(file.signedUrl,'Foto '+it.item_name));line.appendChild(img)}else{const note=document.createElement('div');note.className='muted';note.textContent='Uma foto está anexada, mas não foi possível abri-la neste momento.';line.appendChild(note)}}div.appendChild(line)}
+if((r.additional_issues||[]).length){const heading=document.createElement('h3');heading.textContent='Problemas adicionais';div.appendChild(heading);for(const issue of r.additional_issues){const line=document.createElement('div');line.className='detail-item';line.innerHTML=`<strong>${escapeHtml(issue.issue_type||'Problema adicional')}</strong><div>${escapeHtml(issue.description||'Sem descrição')}</div><span class="pill bad">Não conforme</span>`;if(issue.photo_path){const {data:file,error}=await db.storage.from('frota360-fotos').createSignedUrl(issue.photo_path,3600);if(!error&&file?.signedUrl){const img=document.createElement('img');img.className='photo-full';img.src=file.signedUrl;img.alt='Foto do problema adicional';img.addEventListener('click',()=>openPhotoViewer(file.signedUrl,'Foto do problema adicional'));line.appendChild(img)}}div.appendChild(line)}}
+return div}
+async function showHistoryDetails(inspectionId){
+const row=(window.frotaHistoryRows||[]).find(r=>r.id===inspectionId);if(!row)return;const detail=$('historyDetail');detail.classList.remove('hidden');
+detail.innerHTML=`<div class="detail-head"><div><h2>${escapeHtml(row.vehicle_label||'Veículo não informado')}</h2><div class="muted">${escapeHtml(row.team_name||'Equipe não informada')} · ${escapeHtml(formatInspectionDate(row.inspection_date))}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="secondary" id="exportInspectionPdf">Visualizar PDF</button><button class="secondary" id="backHistory">Voltar à lista</button></div></div><div id="historyDetailContent"></div>`;
+$('historyList').classList.add('hidden');$('backHistory').addEventListener('click',()=>{detail.classList.add('hidden');$('historyList').classList.remove('hidden');detail.innerHTML=''});$('exportInspectionPdf').addEventListener('click',()=>exportInspectionPdf(row));
+$('historyDetailContent').appendChild(await renderInspectionRecord(row))}
+async function exportInspectionPdf(row){
+ const report=document.createElement('div');report.style.cssText='position:relative;width:1000px;max-width:none;padding:24px;background:#fff;color:#183244;font:12px Arial;box-sizing:border-box;';
+ const bad=(row.inspection_items||[]).filter(x=>x.result==='Não conforme').length+(row.additional_issues||[]).length;
+ report.innerHTML='<h1 style="color:#062b49">ÁGUAS DO RIO — FROTA 360</h1><h2>Checklist de inspeção — '+escapeHtml(row.vehicle_label||'Veículo não informado')+'</h2><p><strong>Equipe:</strong> '+escapeHtml(row.team_name||'—')+' · <strong>Data:</strong> '+escapeHtml(formatInspectionDate(row.inspection_date))+'</p><p><strong>Líder:</strong> '+escapeHtml(row.leader||'—')+' · <strong>Colaboradores:</strong> '+escapeHtml([row.collaborator_1,row.collaborator_2].filter(Boolean).join(' / ')||'—')+'</p><p><strong>Não conformidades:</strong> '+bad+'</p><div id="inspectionPdfItems"></div>';
+ const list=report.querySelector('#inspectionPdfItems');
+ for(const item of row.inspection_items||[]){const section=document.createElement('section');section.style.cssText='border:1px solid #cbd9e0;border-radius:8px;padding:10px;margin:10px 0;break-inside:avoid;';const heading=document.createElement('h3');heading.textContent=item.item_name+' — '+(item.result||'Sem resultado');section.appendChild(heading);if(item.observation){const note=document.createElement('p');note.textContent='Observação: '+item.observation;section.appendChild(note)}for(const path of item.photo_paths||(item.photo_path?[item.photo_path]:[])){const {data,error}=await db.storage.from('frota360-fotos').createSignedUrl(path,3600);if(!error&&data?.signedUrl){const img=document.createElement('img');img.src=data.signedUrl;img.alt='Foto '+item.item_name;img.style.cssText='max-width:240px;max-height:190px;object-fit:contain;margin:6px;border:1px solid #dce6eb;';section.appendChild(img)}}list.appendChild(section)}
+ if((row.additional_issues||[]).length){const h=document.createElement('h2');h.textContent='Problemas adicionais';list.appendChild(h);for(const issue of row.additional_issues){const section=document.createElement('section');section.style.cssText='border:1px solid #cbd9e0;padding:10px;margin:10px 0;break-inside:avoid;';const h3=document.createElement('h3');h3.textContent=issue.issue_type||'Problema adicional';section.append(h3);const p=document.createElement('p');p.textContent=issue.description||'Sem descrição';section.append(p);if(issue.photo_path){const {data,error}=await db.storage.from('frota360-fotos').createSignedUrl(issue.photo_path,3600);if(!error&&data?.signedUrl){const img=document.createElement('img');img.src=data.signedUrl;img.alt='Foto do problema adicional';img.style.cssText='max-width:240px;max-height:190px;object-fit:contain;margin:6px;border:1px solid #dce6eb;';section.append(img)}}list.append(section)}}
+ document.body.appendChild(report);try{await downloadPdfReport(report,'checklist_'+String(row.vehicle_label||'veiculo').replace(/[^a-z0-9_-]/gi,'_')+'.pdf');message('appMsg','Pré-visualização do checklist aberta.','success')}catch(err){message('appMsg','Não foi possível preparar o PDF: '+(err.message||err),'error')}finally{report.remove()}
+}
+function monthKeyFromDate(value){const raw=String(value||'');if(/^\\d{4}-\\d{2}/.test(raw))return raw.slice(0,7);const d=new Date(value);if(Number.isNaN(d.getTime()))return'';return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function monthLabel(key){const [y,m]=key.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}
+function dayKeyFromDate(value){
+ const d=new Date(value);if(Number.isNaN(d.getTime()))return'';
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function dayLabel(key){const [y,m,d]=key.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})}
+function renderDailyArchive(){
+ const today=dayKeyFromDate(new Date()),todayRows=inspectionsCache.filter(r=>dayKeyFromDate(r.inspection_date)===today);
+ const plates=new Set(todayRows.map(r=>plateNorm(r.vehicle_label)).filter(Boolean));
+ const teams=new Set(todayRows.map(r=>String(r.team_name||'').trim().toLocaleLowerCase('pt-BR')).filter(Boolean));
+ $('dashDailyInspections').textContent=todayRows.length;
+ $('dashDailyDistinct').textContent=plates.size;
+ $('dashDailyTeams').textContent=teams.size;
+ $('dashDailyBad').textContent=todayRows.reduce((n,r)=>n+inspectionBadCount(r),0);
+ $('dailySummaryDate').textContent='Atualizado com os registros disponíveis em '+dayLabel(today)+'.';
+ const grouped={};for(const r of inspectionsCache){const key=dayKeyFromDate(r.inspection_date);if(key)(grouped[key]||=[]).push(r)}
+ if(!grouped[today])grouped[today]=[];
+ const keys=Object.keys(grouped).sort((a,b)=>b.localeCompare(a)),box=$('dailyArchiveList');if(!box)return;
+ box.innerHTML=keys.map(key=>'<div class="history-row"><div><strong>'+escapeHtml(dayLabel(key))+'</strong><div class="history-meta">'+grouped[key].length+' checklist(s) · '+grouped[key].reduce((n,r)=>n+inspectionBadCount(r),0)+' não conformidade(s)'+(key===today?' · Dia atual':' · Histórico')+'</div></div><button type="button" class="secondary small-btn" data-day-report="'+key+'">Visualizar PDF</button></div>').join('');
+}
+async function exportDailyInspectionPdf(key){
+ const rows=inspectionsCache.filter(r=>dayKeyFromDate(r.inspection_date)===key);
+ const totalBad=rows.reduce((n,r)=>n+inspectionBadCount(r),0);
+ const details=rows.map(r=>'<section style="border:1px solid #cbd9e0;padding:12px;margin:10px 0;break-inside:avoid"><h2>'+escapeHtml(r.vehicle_label||'Veículo não informado')+' — '+escapeHtml(formatInspectionDate(r.inspection_date))+'</h2><p><strong>Equipe:</strong> '+escapeHtml(r.team_name||'—')+' · <strong>Líder:</strong> '+escapeHtml(r.leader||'—')+' · <strong>Colaboradores:</strong> '+escapeHtml([r.collaborator_1,r.collaborator_2].filter(Boolean).join(' / ')||'—')+'</p><p><strong>Não conformidades:</strong> '+inspectionBadCount(r)+'</p><table style="width:100%;border-collapse:collapse"><thead><tr><th style="border:1px solid #cbd9e0;padding:5px;text-align:left">Item</th><th style="border:1px solid #cbd9e0;padding:5px;text-align:left">Resultado</th><th style="border:1px solid #cbd9e0;padding:5px;text-align:left">Observação</th></tr></thead><tbody>'+ (r.inspection_items||[]).map(it=>'<tr><td style="border:1px solid #cbd9e0;padding:5px">'+escapeHtml(it.item_name)+'</td><td style="border:1px solid #cbd9e0;padding:5px">'+escapeHtml(it.result||'—')+'</td><td style="border:1px solid #cbd9e0;padding:5px">'+escapeHtml(it.observation||'—')+'</td></tr>').join('')+'</tbody></table>'+((r.additional_issues||[]).length?'<h3>Problemas adicionais</h3><ul>'+r.additional_issues.map(x=>'<li>'+escapeHtml(x.issue_type||'Problema')+': '+escapeHtml(x.description||'—')+'</li>').join('')+'</ul>':'')+'</section>').join('');
+ const report=document.createElement('div');report.style.cssText='position:relative;width:1000px;max-width:none;padding:24px;background:#fff;color:#183244;font:12px Arial;box-sizing:border-box;';
+ report.innerHTML='<h1 style="color:#062b49">ÁGUAS DO RIO — FROTA 360</h1><h2>Relatório diário — '+escapeHtml(dayLabel(key))+'</h2><p><strong>Total de checklists:</strong> '+rows.length+' · <strong>Veículos inspecionados:</strong> '+new Set(rows.map(r=>plateNorm(r.vehicle_label)).filter(Boolean)).size+' · <strong>Não conformidades:</strong> '+totalBad+'</p>'+(details||'<p>Não houve inspeções registradas nesta data.</p>');
+ document.body.appendChild(report);
+ try{await downloadPdfReport(report,'frota360_diario_'+key+'.pdf');message('appMsg','Pré-visualização do relatório diário aberta.','success')}
+ catch(err){message('appMsg','Falha ao preparar PDF diário: '+(err.message||err),'error')}
+ finally{report.remove()}
+}
+function renderMonthlyArchive(){
+ const grouped={};for(const r of inspectionsCache){const key=monthKeyFromDate(r.inspection_date);if(key)(grouped[key]||=[]).push(r)}
+ const now=new Date(),prev=new Date(now.getFullYear(),now.getMonth()-1,1),previousKey=prev.getFullYear()+'-'+String(prev.getMonth()+1).padStart(2,'0');
+ if(!grouped[previousKey])grouped[previousKey]=[];
+ const keys=Object.keys(grouped).sort((a,b)=>b.localeCompare(a)),box=$('monthlyArchiveList');if(!box)return;
+ box.innerHTML=keys.map(key=>{const isArchived=key<now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');return '<div class="history-row"><div><strong>'+escapeHtml(monthLabel(key))+'</strong><div class="history-meta">'+grouped[key].length+' inspeção(ões) · '+(isArchived?'Arquivado para consulta':'Período atual')+'</div></div><button type="button" class="secondary small-btn" data-month-report="'+key+'">Visualizar PDF</button></div>'}).join('');
+}
+async function exportMonthlyInspectionPdf(key){
+ const rows=inspectionsCache.filter(r=>monthKeyFromDate(r.inspection_date)===key);
+ const details=rows.map(r=>'<section style="border:1px solid #cbd9e0;padding:12px;margin:10px 0;break-inside:avoid"><h2>'+escapeHtml(r.vehicle_label||'Veículo não informado')+' — '+escapeHtml(formatInspectionDate(r.inspection_date))+'</h2><p>Equipe: '+escapeHtml(r.team_name||'—')+' | Líder: '+escapeHtml(r.leader||'—')+' | Colaborador: '+escapeHtml(r.collaborator_1||'—')+'</p><table style="width:100%;border-collapse:collapse"><thead><tr><th style="border:1px solid #cbd9e0;padding:5px;text-align:left">Item</th><th style="border:1px solid #cbd9e0;padding:5px;text-align:left">Resultado</th><th style="border:1px solid #cbd9e0;padding:5px;text-align:left">Observação</th></tr></thead><tbody>'+ (r.inspection_items||[]).map(it=>'<tr><td style="border:1px solid #cbd9e0;padding:5px">'+escapeHtml(it.item_name)+'</td><td style="border:1px solid #cbd9e0;padding:5px">'+escapeHtml(it.result)+'</td><td style="border:1px solid #cbd9e0;padding:5px">'+escapeHtml(it.observation||'—')+'</td></tr>').join('')+'</tbody></table>'+((r.additional_issues||[]).length?'<h3>Problemas adicionais</h3><ul>'+r.additional_issues.map(x=>'<li>'+escapeHtml(x.issue_type||'Problema')+': '+escapeHtml(x.description||'—')+'</li>').join('')+'</ul>':'')+'</section>').join('');
+ const report=document.createElement('div');report.style.cssText='position:relative;width:1000px;max-width:none;padding:24px;background:#fff;color:#183244;font:12px Arial;box-sizing:border-box;';
+ report.innerHTML='<h1 style="color:#062b49">ÁGUAS DO RIO — FROTA 360</h1><h2>Relatório mensal — '+escapeHtml(monthLabel(key))+'</h2><p><strong>Status: ARQUIVADO</strong> · Total de inspeções: '+rows.length+'</p>'+(details||'<p>Não houve inspeções registradas neste mês.</p>');
+ document.body.appendChild(report);
+ try{await downloadPdfReport(report,'frota360_inspecoes_'+key+'.pdf');message('appMsg','Pré-visualização do relatório mensal aberta.','success')}
+ catch(err){message('appMsg','Falha ao baixar PDF mensal: '+(err.message||err),'error')}
+ finally{report.remove()}
+}
+async function ensurePdfLibrary(){
+ if(typeof window.html2pdf==='function')return;
+ await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';script.onload=resolve;script.onerror=()=>reject(new Error('Não foi possível carregar o gerador de PDF.'));document.head.appendChild(script)});
+ if(typeof window.html2pdf!=='function')throw new Error('Gerador de PDF indisponível.');
+}
+async function downloadPdfReport(report,filename){
+ if(!report.id)report.id='pdfReport_'+Date.now();
+ report.style.display='block';report.style.visibility='visible';report.style.opacity='1';report.style.background='#fff';report.style.color='#183244';report.style.boxSizing='border-box';report.style.maxWidth='none';report.style.overflow='visible';
+ const printFix=document.createElement('style');
+ printFix.textContent='#'+report.id+',#'+report.id+' *{box-sizing:border-box!important}#'+report.id+'{width:1000px!important;max-width:1000px!important;margin:0 auto!important;padding:24px!important;background:#fff!important;color:#183244!important;overflow:visible!important}#'+report.id+' table{width:100%!important;max-width:100%!important;table-layout:fixed!important;border-collapse:collapse!important}#'+report.id+' th,#'+report.id+' td{white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}#'+report.id+' img{max-width:100%!important;height:auto!important}#'+report.id+' .workshop-report-table{width:470px!important;min-width:470px!important;max-width:470px!important;table-layout:fixed!important}#'+report.id+' .workshop-report-table th,#'+report.id+' .workshop-report-table td{padding:4px 5px!important;font-size:9px!important;line-height:1.2!important;vertical-align:middle!important;overflow-wrap:break-word!important}#'+report.id+' .workshop-report-table th:first-child,#'+report.id+' .workshop-report-table td:first-child{width:220px!important;min-width:220px!important}#'+report.id+' .workshop-report-table th:nth-child(2),#'+report.id+' .workshop-report-table td:nth-child(2){width:125px!important}#'+report.id+' .workshop-report-table th:nth-child(3),#'+report.id+' .workshop-report-table td:nth-child(3){width:125px!important;min-width:125px!important;white-space:nowrap!important;font-weight:700!important}';
+ report.appendChild(printFix);
+ await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+ await Promise.all([...report.querySelectorAll('img')].map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=resolve;img.onerror=resolve})));
+ openPdfPreview(report,filename);
+}
+function openPdfPreview(report,filename){
+ const old=document.getElementById('pdfPreviewOverlay');if(old)old.remove();
+ const overlay=document.createElement('div');overlay.id='pdfPreviewOverlay';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');
+ overlay.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(3,20,32,.88);display:flex;flex-direction:column;padding:14px;gap:10px;';
+ const top=document.createElement('div');top.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff;padding:12px 16px;border-radius:12px;color:#183244;';
+ const title=document.createElement('strong');title.textContent='Pré-visualização — '+filename;
+ const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;';
+ const printBtn=document.createElement('button');printBtn.type='button';printBtn.textContent='🖨 Imprimir';printBtn.style.cssText='background:#e8f1f5;color:#062b49;border:0;border-radius:9px;padding:11px 16px;font-weight:700;cursor:pointer;';
+ const download=document.createElement('button');download.type='button';download.textContent='⬇ Baixar PDF';download.style.cssText='background:#087da5;color:#fff;border:0;border-radius:9px;padding:11px 16px;font-weight:700;cursor:pointer;';
+ const close=document.createElement('button');close.type='button';close.textContent='Fechar';close.style.cssText='background:#e8f1f5;color:#062b49;border:0;border-radius:9px;padding:11px 16px;font-weight:700;cursor:pointer;';
+ const frame=document.createElement('iframe');frame.title='Pré-visualização do relatório';frame.style.cssText='width:100%;flex:1;min-height:0;border:0;border-radius:10px;background:#fff;';
+ const pageStyles='html,body{width:1000px;margin:0;padding:0;background:#e8eef2;color:#183244;font:12px Arial,sans-serif;overflow:visible}body{display:block!important;position:relative!important;left:0!important;top:0!important}#'+report.id+'{display:block;width:1000px;min-width:1000px;max-width:1000px;margin:0!important;padding:24px;background:#fff;box-sizing:border-box;position:relative;left:0!important;right:auto!important;transform:none!important}#'+report.id+' *{box-sizing:border-box;max-width:100%}#'+report.id+' table{width:100%;max-width:100%;border-collapse:collapse;table-layout:fixed}#'+report.id+' th,#'+report.id+' td{overflow-wrap:anywhere;word-break:normal;vertical-align:top}#'+report.id+' img{max-width:100%;height:auto}@media print{@page{size:A4 landscape;margin:7mm}html,body{width:100%!important;min-width:0!important;margin:0!important;padding:0!important;background:#fff!important;overflow:visible!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{display:block!important}#'+report.id+'{display:block!important;position:static!important;left:auto!important;top:auto!important;width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:0!important;overflow:visible!important;transform:none!important}#'+report.id+' *{max-width:100%!important;box-sizing:border-box!important}#'+report.id+' table{width:100%!important;max-width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;page-break-inside:auto!important;break-inside:auto!important}#'+report.id+' thead{display:table-header-group}#'+report.id+' tr{page-break-inside:avoid!important;break-inside:avoid!important}#'+report.id+' section,#'+report.id+' .print-section,#'+report.id+' .record{page-break-inside:auto!important;break-inside:auto!important;overflow:visible!important}#'+report.id+' th,#'+report.id+' td{white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;font-size:9pt!important}#'+report.id+' img{max-width:45%!important;height:auto!important;object-fit:contain!important}.no-print{display:none!important}}';
+ const doc='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+String(filename).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</title><style>'+pageStyles+'</style></head><body>'+report.outerHTML+'</body></html>';
+ frame.srcdoc=doc;
+ printBtn.addEventListener('click',()=>{try{frame.contentWindow.focus();frame.contentWindow.print()}catch(err){message('appMsg','Não foi possível abrir a impressão: '+(err.message||err),'error')}});
+ download.textContent='⬇ Salvar PDF';
+ download.addEventListener('click',()=>{
+  try{
+   if(!frame.contentDocument||!frame.contentDocument.getElementById(report.id))throw new Error('A pré-visualização ainda está carregando. Aguarde e tente novamente.');
+   frame.contentWindow.focus();
+   message('appMsg','Na janela que abrir, selecione “Salvar como PDF” e escolha a pasta Downloads.','success');
+   frame.contentWindow.print();
+  }catch(err){message('appMsg','Não foi possível abrir a opção de salvar: '+(err.message||err),'error')}
+ });
+ const dismiss=()=>{overlay.remove();document.removeEventListener('keydown',onKey)};
+ close.addEventListener('click',dismiss);const onKey=e=>{if(e.key==='Escape')dismiss()};document.addEventListener('keydown',onKey);
+ actions.append(printBtn,download,close);top.append(title,actions);overlay.append(top,frame);document.body.appendChild(overlay);
+}
+async function loadHistory(){
+const box=$('historyList'),detail=$('historyDetail');box.classList.remove('hidden');detail.classList.add('hidden');detail.innerHTML='';box.textContent='Carregando registros...';
+try{const rows=await getInspections();window.frotaHistoryRows=rows;renderInspectionDashboard();renderDailyArchive();renderMonthlyArchive();if(!rows.length){box.innerHTML='<p class="muted">Ainda não há inspeções registradas.</p>';return}box.innerHTML='';
+for(const r of rows){const search=($('historySearch')?.value||'').toLocaleLowerCase('pt-BR');const hay=[r.vehicle_label,r.team_name,r.leader].join(' ').toLocaleLowerCase('pt-BR');if(search&&!hay.includes(search))continue;const line=document.createElement('div');line.className='history-row';const info=document.createElement('div'),plate=document.createElement('button');plate.type='button';plate.className='plate-link';plate.textContent=r.vehicle_label||'Veículo não informado';plate.addEventListener('click',()=>showHistoryDetails(r.id));
+const meta=document.createElement('div');meta.className='history-meta';meta.textContent=(r.team_name||'Equipe não informada')+' · '+formatInspectionDate(r.inspection_date);const bad=(r.inspection_items||[]).filter(x=>x.result==='Não conforme').length+(r.additional_issues||[]).length;info.append(plate,meta);
+const status=document.createElement('span');status.className='pill '+(bad?'bad':'good');status.textContent=bad?bad+' não conformidade(s)':'Concluída';line.append(info,status);box.appendChild(line)}
+}catch(err){box.innerHTML='<div class="status error">Erro ao consultar: '+escapeHtml(err.message)+'</div>'}
+}
+
+/* GESTÃO DE FROTA — listas compactas, edição sob demanda e controle da oficina */
+const LEADERS=['Rafael','Maycon','Marlon Generoso','Emerson','Ricardo','Daniel'];
+const MANAGEMENT=['Supervisor Alamino','Supervisor Ivonildo','Coordenador Arthur'];
+const MANAGEMENT_VEHICLES={
+ 'SII7G55':'Supervisor Alamino',
+ 'SIJ1G04':'Supervisor Ivonildo',
+ 'SEO5G39':'Coordenador Arthur'
+};
+// Veículos agrupados em uma seção própria dentro de Todos os veículos.
+const GESTAO_FROTA={
+ 'TEH6G73':'Rafael',
+ 'SIC1C19':'Maycon',
+ 'SIC0A83':'Marlon',
+ 'SII7G60':'Emerson',
+ 'TEJF81':'Ricardo',
+ 'TEJ6F81':'Ricardo',
+ 'TEH1G90':'Daniel',
+ 'SII7G55':'Supervisor Alamino',
+ 'SIJ1G04':'Supervisor Ivonildo',
+ 'SEO5G39':'Coordenador Arthur'
+};
+const BASE_HIDDEN_PLATES=new Set(['TES','TESTE','TESTES','TESTESS']);
+const BASE_HIDDEN_OWNERS=new Set(['coordenador arthur','supervisor ivonildo','supervisor alamino']);
+function isHiddenBaseVehicle(v){const plate=plateNorm(v.plate);const owner=String(managementOwner(v)||v.leader_name||'').trim().toLocaleLowerCase('pt-BR');return BASE_HIDDEN_PLATES.has(plate)||BASE_HIDDEN_OWNERS.has(owner)}
+function isFleetManagementVehicle(v){return !!GESTAO_FROTA[plateKey(v)]||isManagementVehicle(v)}
+function isHiddenTodosVehicle(v){const plate=plateNorm(v.plate),owner=String(managementOwner(v)||v.leader_name||'').trim().toLocaleLowerCase('pt-BR');return ['tes','teste','testes','testess'].includes(plate)||['tes','teste','testes','testess','outros veículos'].includes(owner)||(!managementOwner(v)&&!String(v.leader_name||'').trim())}
+// Veículos dos líderes que também devem aparecer na aba Gestão.
+const LEADER_MANAGEMENT_VEHICLES={
+ 'TEH6G73':'Rafael',
+ 'SIC1C19':'Maycon',
+ 'SIC0A83':'Marlon Generoso',
+ 'SII7G60':'Emerson',
+ 'TEJ6F81':'Ricardo',
+ 'TEH1G90':'Daniel'
+};
+let fleetView='todos',fleetSearch='';
+function plateKey(v){return String(v.plate||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
+function managementOwner(v){
+ const key=plateKey(v);
+ const mapped=GESTAO_FROTA[key]||MANAGEMENT_VEHICLES[key]||LEADER_MANAGEMENT_VEHICLES[key];
+ if(mapped)return mapped;
+ if(MANAGEMENT.includes(v.vehicle_group))return v.vehicle_group;
+ if(v.vehicle_group==='Gestão'&&MANAGEMENT.includes(v.leader_name))return v.leader_name;
+ if(MANAGEMENT.includes(v.leader_name))return v.leader_name;
+ return null;
+}
+function isManagementVehicle(v){const owner=managementOwner(v);return !!GESTAO_FROTA[plateKey(v)]||MANAGEMENT.includes(owner)||(v.vehicle_group==='Gestão'&&!LEADERS.includes(owner||''))}
+async function loadFleet(){const box=$('vehiclesList');box.textContent='Carregando veículos...';try{const {data,error}=await db.from('vehicles').select('id,company,plate,status,workshop_reason,status_updated_at,leader_name,vehicle_group,workshop_name,maintenance_description,sent_to_workshop_at,workshop_return_at').order('plate',{ascending:true});if(error)throw error;const unique=new Map();for(const row of (data||[])){const key=plateNorm(row.plate)||('id:'+row.id);const old=unique.get(key);if(!old||new Date(row.status_updated_at||0)>=new Date(old.status_updated_at||0))unique.set(key,row)}vehiclesCache=[...unique.values()];const ev=await db.from('vehicle_base_events').select('id,vehicle_id,plate,event_type,event_at,previous_status').order('event_at',{ascending:false});if(ev.error)throw new Error('Histórico da base não configurado: '+ev.error.message+'. Execute o SQL de atualização enviado junto com o Index.');baseEventsCache=ev.data||[];const br=await db.from('vehicle_base_records').select('id,vehicle_id,plate,leader_name,reason,photo_path,created_at').order('created_at',{ascending:false});if(br.error)throw new Error('Tabela de registros com foto da base não configurada: '+br.error.message);baseRecordsCache=br.data||[];const we=await db.from('vehicle_status_events').select('id,vehicle_id,plate,status,event_type,event_at').eq('status','Na oficina').order('event_at',{ascending:true});if(we.error)throw new Error('Histórico da oficina não configurado: '+we.error.message+'. Execute o SQL de atualização enviado junto com o Index.');workshopEventsCache=we.data||[];const ds=await db.from("fleet_daily_snapshots").select("snapshot_date,total_vehicles,aptos,workshop,base_entries,not_aptos,updated_at").order("snapshot_date",{ascending:false});dailySnapshotTableReady=!ds.error;dailySnapshotsCache=ds.error?[]:(ds.data||[]);renderFleetDashboard();renderFleetPeriodSummary();renderVehicles()}catch(err){box.innerHTML='<div class="status error">Não foi possível carregar os veículos: '+escapeHtml(err.message)+'.</div>';message('appMsg','Falha ao carregar a frota: '+err.message,'error')}}
+function normStatus(v){return v.status||'Apto'}
+function inspectionBadCount(r){return (r.inspection_items||[]).filter(x=>x.result==='Não conforme').length+(r.additional_issues||[]).length}
+function plateNorm(value){return String(value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'')}
+function currentPeriodRows(){const now=new Date();const start=new Date(now.getFullYear(),now.getMonth(),1);return inspectionsCache.filter(r=>{const d=new Date(r.inspection_date);return !Number.isNaN(d.getTime())&&d>=start})}
+function toggleVehicleAlerts(){
+ const panel=$('dashAlerts'),button=$('vehicleAlertsToggle'),arrow=$('vehicleAlertsArrow');
+ if(!panel||!button)return;
+ const willOpen=panel.classList.contains('hidden');
+ panel.classList.toggle('hidden',!willOpen);
+ button.setAttribute('aria-expanded',String(willOpen));
+ if(arrow)arrow.textContent=willOpen?'▾':'▸';
+}
+function renderInspectionDashboard(){
+ const rows=currentPeriodRows(),fleetPlates=[...new Set(vehiclesCache.map(v=>plateNorm(v.plate)).filter(Boolean))],inspected=[...new Set(rows.map(r=>plateNorm(r.vehicle_label)).filter(Boolean))],missing=fleetPlates.filter(p=>!inspected.includes(p)),badTotal=rows.reduce((n,r)=>n+inspectionBadCount(r),0);
+ $('dashInspections').textContent=rows.length;$('dashDistinct').textContent=inspected.length;$('dashMissing').textContent=missing.length;$('dashCoverage').textContent=(fleetPlates.length?Math.round(inspected.filter(p=>fleetPlates.includes(p)).length/fleetPlates.length*100):0)+'%';$('dashBad').textContent=badTotal;
+ const ranking={};for(const r of rows){for(const it of r.inspection_items||[])if(it.result==='Não conforme')ranking[it.item_name]=(ranking[it.item_name]||0)+1;for(const it of r.additional_issues||[])ranking[it.issue_type||'Problema adicional']=(ranking[it.issue_type||'Problema adicional']||0)+1}
+ const rank=Object.entries(ranking).sort((a,b)=>b[1]-a[1]).slice(0,7);$('dashRanking').innerHTML=rank.length?rank.map(([name,n])=>`<div class="chart-row"><span>${escapeHtml(name)}</span><div class="chart-track"><div class="chart-fill oficina" style="width:${Math.max(4,n/Math.max(...rank.map(x=>x[1]))*100)}%"></div></div><strong>${n}</strong></div>`).join(''):'<span class="muted">Nenhuma não conformidade no período.</span>';
+ const workshopAlerts=vehiclesCache.filter(v=>normStatus(v)==='Na oficina').sort((a,b)=>String(a.plate||'').localeCompare(String(b.plate||''),'pt-BR'));
+ const countNode=$('dashWorkshopAlertCount');if(countNode)countNode.textContent=workshopAlerts.length+' em manutenção';
+ $('dashAlerts').innerHTML=workshopAlerts.length?workshopAlerts.map(v=>`<div class="history-row"><div><strong>${escapeHtml(v.plate||'Placa não informada')}</strong><div class="history-meta">${escapeHtml(v.leader_name||managementOwner(v)||'Responsável não informado')}${v.workshop_name?' · '+escapeHtml(v.workshop_name):''}${(v.maintenance_description||v.workshop_reason)?' · '+escapeHtml(v.maintenance_description||v.workshop_reason):''}</div></div><span class="pill bad">Na oficina</span></div>`).join(''):'<span class="muted">Nenhum veículo está registrado em manutenção.</span>';
+ const months=[];const now=new Date();for(let i=0;i<=5;i++){const d=new Date(now.getFullYear(),now.getMonth()+i,1);months.push({key:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),label:d.toLocaleDateString('pt-BR',{month:'short',year:'2-digit'}),count:0,base:0})}for(const r of inspectionsCache){const d=new Date(r.inspection_date);if(Number.isNaN(d.getTime()))continue;const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');const m=months.find(x=>x.key===key);if(m)m.count++}for(const e of baseEventsCache){if(e.event_type!=='entrada')continue;const d=new Date(e.event_at);if(Number.isNaN(d.getTime()))continue;const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');const m=months.find(x=>x.key===key);if(m)m.base++}const max=Math.max(1,...months.map(x=>Math.max(x.count,x.base)));$('dashTrend').innerHTML=months.map(m=>`<div class="chart-row"><span>${escapeHtml(m.label)}</span><div><div class="muted" style="font-size:11px">Inspeções: ${m.count}</div><div class="chart-track"><div class="chart-fill apto" style="width:${m.count/max*100}%"></div></div><div class="muted" style="font-size:11px">Entradas na base: ${m.base}</div><div class="chart-track"><div class="chart-fill base" style="width:${m.base/max*100}%"></div></div></div></div>`).join('');
+}
+
+function durationLabel(ms){const days=Math.max(0,Math.floor(ms/86400000));const hours=Math.floor((ms%86400000)/3600000);return days+' dia(s) e '+hours+' h'}
+function rankingTimeValue(value){if(!value)return null;const raw=String(value);if(/^\d{4}-\d{2}-\d{2}$/.test(raw)){const p=raw.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]).getTime()}const t=new Date(raw).getTime();return Number.isFinite(t)?t:null}
+function rankingTimeLabel(value){if(!value)return '—';const raw=String(value);if(/^\d{4}-\d{2}-\d{2}$/.test(raw)){const p=raw.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]).toLocaleDateString('pt-BR')}const t=new Date(raw);return Number.isFinite(t.getTime())?t.toLocaleString('pt-BR'):'—'}
+function buildDurationRanking(kind){
+ const now=Date.now(),events=kind==='base'?baseEventsCache:workshopEventsCache,rows=[],byPlate={};
+ for(const e of [...events].sort((a,b)=>new Date(a.event_at)-new Date(b.event_at))){const key=plateNorm(e.plate);if(!key)continue;(byPlate[key]||(byPlate[key]=[])).push(e)}
+ for(const [plate,list] of Object.entries(byPlate)){
+  let start=null,total=0,active=false,entryAt=null,exitAt=null;
+  for(const e of list){const t=rankingTimeValue(e.event_at);if(t===null)continue;if(e.event_type==='entrada'&&!active){start=t;entryAt=e.event_at;active=true}else if(e.event_type==='saida'&&active){total+=Math.max(0,t-start);exitAt=e.event_at;active=false;start=null}}
+  if(active&&start!==null)total+=Math.max(0,now-start);
+  if(total>0)rows.push({plate,total,active,entryAt,exitAt});
+ }
+ if(kind==='workshop'){
+  for(const v of vehiclesCache){const plate=plateNorm(v.plate);if(!plate||rows.some(r=>r.plate===plate)||!v.sent_to_workshop_at)continue;
+   const start=rankingTimeValue(v.sent_to_workshop_at);if(start===null)continue;
+   const isActive=normStatus(v)==='Na oficina'&&!v.workshop_return_at;
+   const end=rankingTimeValue(v.workshop_return_at);
+   if(!isActive&&end===null)continue;
+   const finish=isActive?now:end;
+   rows.push({plate,total:Math.max(0,finish-start),active:isActive,entryAt:v.sent_to_workshop_at,exitAt:isActive?null:v.workshop_return_at});
+  }
+ }
+ return rows.sort((a,b)=>b.total-a.total).slice(0,20)
+}
+function showDurationRanking(kind){
+ const rows=buildDurationRanking(kind),box=$('statusDurationRanking'),label=kind==='base'?'Na base':'Oficina';if(!box)return;box.dataset.kind=kind;
+ box.innerHTML='<div class="bar"><h4>Veículos com maior permanência — '+label+'</h4><button type="button" class="secondary small-btn" data-export-duration="'+kind+'">Exportar ranking em PDF</button></div>'+(rows.length?rows.map((r,i)=>'<div class="history-row"><div><strong>'+(i+1)+'. '+escapeHtml(r.plate)+'</strong><div class="history-meta">Entrada: '+escapeHtml(rankingTimeLabel(r.entryAt))+' · Saída: '+(r.active?'Em andamento':escapeHtml(rankingTimeLabel(r.exitAt)))+' · '+(r.active?'Contagem em tempo real':'Permanência concluída')+'</div></div><span class="pill">'+durationLabel(r.total)+'</span></div>').join(''):'<p class="muted">Ainda não há histórico suficiente para montar este ranking.</p>')
+}
+async function exportDurationRankingPdf(kind){
+ const rows=buildDurationRanking(kind),label=kind==='base'?'Na base':'Oficina';
+ const body=rows.map((r,i)=>'<tr><td>'+ (i+1) +'</td><td><strong>'+escapeHtml(r.plate)+'</strong></td><td>'+escapeHtml(rankingTimeLabel(r.entryAt))+'</td><td>'+ (r.active?'Em andamento':escapeHtml(rankingTimeLabel(r.exitAt))) +'</td><td>'+escapeHtml(durationLabel(r.total))+'</td><td>'+ (r.active?'Em andamento':'Encerrado') +'</td></tr>').join('');
+ const report=document.createElement('div');report.id='durationRankingPdfReport';report.style.cssText='width:1000px;padding:24px;background:#fff;color:#183244;font:12px Arial;box-sizing:border-box';
+ report.innerHTML='<h1 style="color:#062b49">ÁGUAS DO RIO — FROTA 360</h1><h2>Ranking de permanência — '+label+'</h2><p>Gerado em '+escapeHtml(new Date().toLocaleString('pt-BR'))+' · Exibindo até 20 veículos, do maior para o menor tempo</p><table style="width:100%;border-collapse:collapse"><thead><tr><th style="border:1px solid #cbd9e0;padding:7px">Posição</th><th style="border:1px solid #cbd9e0;padding:7px">Placa</th><th style="border:1px solid #cbd9e0;padding:7px">Entrada</th><th style="border:1px solid #cbd9e0;padding:7px">Saída</th><th style="border:1px solid #cbd9e0;padding:7px">Tempo total</th><th style="border:1px solid #cbd9e0;padding:7px">Situação</th></tr></thead><tbody>'+ (body||'<tr><td colspan="6" style="border:1px solid #cbd9e0;padding:8px">Não há histórico suficiente para este ranking.</td></tr>') +'</tbody></table><p style="margin-top:12px;color:#526b7a">O ranking considera os registros de entrada e saída disponíveis no histórico do sistema.</p>';
+ document.body.appendChild(report);
+ try{await downloadPdfReport(report,'ranking_veiculos_'+(kind==='base'?'na_base':'na_oficina')+'.pdf');message('appMsg','Pré-visualização do ranking aberta.','success')}
+ catch(err){message('appMsg','Não foi possível preparar o ranking: '+(err.message||err),'error')}
+ finally{report.remove()}
+}
+if(!window.durationRankingTicker){window.durationRankingTicker=setInterval(()=>{const box=$('statusDurationRanking');if(box&&box.dataset.kind)showDurationRanking(box.dataset.kind)},60000)}
+function renderFleetDashboard(){const total=vehiclesCache.length,aptos=vehiclesCache.filter(v=>normStatus(v)==='Apto').length,oficina=vehiclesCache.filter(v=>normStatus(v)==='Na oficina').length,nao=vehiclesCache.filter(v=>normStatus(v)==='Não apto').length,base=vehiclesCache.filter(v=>normStatus(v)==='Na base'&&!isHiddenBaseVehicle(v)).length;$('countTotal').textContent=total;$('countApto').textContent=aptos;$('countOficina').textContent=oficina;$('countNaoApto').textContent=nao;$('countBase').textContent=base;$('chartApto').textContent=aptos;$('chartOficina').textContent=oficina;$('chartNaoApto').textContent=nao;$('chartBase').textContent=base;$('fleetTotal').textContent='Total: '+total+' veículo(s)';$('barApto').style.width=(total?aptos/total*100:0)+'%';$('barOficina').style.width=(total?oficina/total*100:0)+'%';$('barNaoApto').style.width=(total?nao/total*100:0)+'%';$('barBase').style.width=(total?base/total*100:0)+'%';$('vehicleCountLabel').textContent=total+' cadastrado(s)';renderInspectionDashboard();if($('fleetSummaryDay'))renderFleetPeriodSummary()}
+let fleetSummaryMode='daily';
+function localDayKey(value){const d=value instanceof Date?value:new Date(value);if(Number.isNaN(d.getTime()))return'';return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function localMonthKey(value){return String(value||'').slice(0,7)}
+async function renderFleetPeriodSummary(){
+ const isDaily=fleetSummaryMode==='daily',today=localDayKey(new Date()),month=$('fleetSummaryMonth').value||today.slice(0,7),selectedDay=$('fleetSummaryDay').value||today;
+ $('fleetSummaryDayField').hidden=!isDaily;$('fleetSummaryMonthField').hidden=isDaily;
+ $('fleetSummaryDaily').classList.toggle('active',isDaily);$('fleetSummaryMonthly').classList.toggle('active',!isDaily);
+ $('fleetSummaryDailyPanel').hidden=!isDaily;$('fleetSummaryMonthlyPanel').hidden=isDaily;
+ if(isDaily){
+  $('fleetSummaryDay').max=today;
+  if(selectedDay===today){
+   const total=vehiclesCache.length,aptos=vehiclesCache.filter(v=>normStatus(v)==='Apto').length,work=vehiclesCache.filter(v=>normStatus(v)==='Na oficina').length,base=(baseRecordsCache||[]).filter(r=>localDayKey(r.created_at)===today).length,notApto=vehiclesCache.filter(v=>normStatus(v)==='Não apto').length;
+   $('fleetDailyTotal').textContent=total;$('fleetDailyApto').textContent=aptos;$('fleetDailyWorkshop').textContent=work;$('fleetDailyBase').textContent=base;$('fleetDailyNotApto').textContent=notApto;
+   $('fleetSummaryNote').textContent='Posição atual da frota em '+new Date().toLocaleString('pt-BR')+'. A posição de hoje é atualizada e guardada no histórico diário.';
+   if(dailySnapshotTableReady){
+    const snapshot={snapshot_date:today,total_vehicles:total,aptos,workshop:work,base_entries:base,not_aptos:notApto,updated_at:new Date().toISOString()};
+    const {error}=await db.from('fleet_daily_snapshots').upsert(snapshot,{onConflict:'snapshot_date'});
+    if(!error){dailySnapshotsCache=[snapshot,...dailySnapshotsCache.filter(x=>x.snapshot_date!==today)];}
+    else $('fleetSummaryNote').textContent+=' Não foi possível salvar o histórico diário: '+error.message;
+   }else $('fleetSummaryNote').textContent+=' Para guardar e consultar datas anteriores, execute o SQL de criação do histórico diário.';
+   return;
+  }
+  const saved=dailySnapshotsCache.find(x=>x.snapshot_date===selectedDay);
+  if(saved){
+   $('fleetDailyTotal').textContent=saved.total_vehicles;$('fleetDailyApto').textContent=saved.aptos;$('fleetDailyWorkshop').textContent=saved.workshop;$('fleetDailyBase').textContent=saved.base_entries;$('fleetDailyNotApto').textContent=saved.not_aptos;
+   const stamp=saved.updated_at?new Date(saved.updated_at).toLocaleString('pt-BR'):'';
+   $('fleetSummaryNote').textContent='Posição registrada em '+new Date(selectedDay+'T12:00:00').toLocaleDateString('pt-BR')+(stamp?' · última atualização do registro: '+stamp:'')+'.';
+  }else{
+   for(const id of ['fleetDailyTotal','fleetDailyApto','fleetDailyWorkshop','fleetDailyBase','fleetDailyNotApto'])$(id).textContent='—';
+   $('fleetSummaryNote').textContent=dailySnapshotTableReady?'Não existe posição diária salva para '+new Date(selectedDay+'T12:00:00').toLocaleDateString('pt-BR')+'. O histórico automático começa após a implantação; não é possível reconstruir com segurança essa data pelos dados atuais.':'O histórico diário ainda não foi configurado no banco. Execute o SQL indicado para começar a guardar as posições por data.';
+  }
+  return;
+ }
+ const previousDate=new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-2,1),previous=localDayKey(previousDate).slice(0,7);
+ const calc=key=>{const b=(baseEventsCache||[]).filter(e=>localMonthKey(e.event_at)===key),w=(workshopEventsCache||[]).filter(e=>localMonthKey(e.event_at)===key),c=(inspectionsCache||[]).filter(r=>localMonthKey(r.inspection_date)===key).length;return {bi:b.filter(e=>e.event_type==='entrada').length,bo:b.filter(e=>e.event_type==='saida').length,wi:w.filter(e=>e.event_type==='entrada').length,wo:w.filter(e=>e.event_type==='saida').length,c}};
+ const cur=calc(month),prev=calc(previous),label=key=>new Date(key+'-01T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+ $('fleetMonthCurrentTitle').textContent=label(month);$('fleetMonthPreviousTitle').textContent='Mês anterior — '+label(previous);
+ for(const [id,val] of [['fleetMonthBaseIn',cur.bi],['fleetMonthBaseOut',cur.bo],['fleetMonthWorkshopIn',cur.wi],['fleetMonthWorkshopOut',cur.wo],['fleetMonthChecks',cur.c],['fleetPrevBaseIn',prev.bi],['fleetPrevBaseOut',prev.bo],['fleetPrevWorkshopIn',prev.wi],['fleetPrevWorkshopOut',prev.wo],['fleetPrevChecks',prev.c]])$(id).textContent=val;
+ $('fleetSummaryNote').textContent='Comparação de movimentações e checklists do mês selecionado com o mês imediatamente anterior. A situação atual da frota é apresentada na aba Diário.';
+}
+function hasOpenBaseEntry(v){const latest=baseEventsCache.find(e=>plateNorm(e.plate)===plateNorm(v.plate));const record=latestBaseRecord(v);return !!latest&&latest.event_type==='entrada'&&normStatus(v)==='Na base'&&String(record?.reason||'').trim().toLocaleLowerCase('pt-BR')==='aguardando chamado oficina'}
+function latestBaseRecord(v){return baseRecordsCache.filter(x=>(String(x.vehicle_id)===String(v.id))||plateNorm(x.plate)===plateNorm(v.plate)).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0))[0]||null}
+function normalizeOwner(value){return String(value||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/\s+/g,' ')}
+function filteredVehicles(){return vehiclesCache.filter(v=>{const q=fleetSearch.toLocaleLowerCase('pt-BR');const owner=managementOwner(v)||'';const match=!q||String(v.plate||'').toLocaleLowerCase('pt-BR').includes(q)||String(v.leader_name||'').toLocaleLowerCase('pt-BR').includes(q)||owner.toLocaleLowerCase('pt-BR').includes(q);const st=normStatus(v);if(!match)return false;if(fleetView==='todos'&&isHiddenTodosVehicle(v))return false;if(fleetView==='daniel'&&normalizeOwner(owner||v.leader_name)!=='daniel')return false;if(fleetView==='aptos')return st==='Apto';if(fleetView==='oficina')return st==='Na oficina';if(fleetView==='aguardando')return hasOpenBaseEntry(v);if(fleetView==='naoaptos')return st==='Não apto';if(fleetView==='base')return st==='Na base'&&!isHiddenBaseVehicle(v);if(fleetView==='gestao')return isManagementVehicle(v);if(fleetView==='lideres')return !isManagementVehicle(v);if(fleetView==='excluir')return true;return true})}
+function vehicleEditor(v){
+ const card=document.createElement('div');card.className='vehicle-card';
+ const status=normStatus(v),owner=managementOwner(v),mapped=GESTAO_FROTA[plateKey(v)]||MANAGEMENT_VEHICLES[plateKey(v)]||LEADER_MANAGEMENT_VEHICLES[plateKey(v)],baseRecord=latestBaseRecord(v),pendingWorkshop=hasOpenBaseEntry(v);
+ const mappedLeader=LEADERS.includes(mapped||'');
+ const groupValue=MANAGEMENT.includes(v.vehicle_group)?v.vehicle_group:(v.vehicle_group==='Gestão'?(owner||'Gestão'):(mapped?(mappedLeader?mapped:'Gestão'):(v.vehicle_group||'')));
+ const leaderValue=v.leader_name||mapped||'';
+ const statusClass=status==='Apto'?'good':status==='Não apto'?'bad':'pending';
+ card.innerHTML=`
+ <div class="vehicle-summary">
+  <div class="vehicle-summary-main"><h3>${escapeHtml(v.plate)}</h3><div class="muted">${escapeHtml(v.company||'Águas do Rio')} · ${escapeHtml(owner||leaderValue||'Sem líder definido')}${status==='Na oficina'?' · Oficina: '+escapeHtml(v.workshop_name||'Não informada')+' · Envio: '+escapeHtml(v.sent_to_workshop_at||'Não informado'):''}${status==='Na base'?' · Veículo registrado na base':''}${pendingWorkshop?' · Aguardando chamado da oficina':''}</div></div>
+  <div class="bar"><span class="pill ${statusClass}">${pendingWorkshop?'Aguardando chamado oficina':escapeHtml(status)}</span><button class="secondary small-btn vehicle-edit-toggle" type="button" data-toggle-edit="${v.id}">Editar</button></div>
+ </div>
+ ${baseRecord?`<div class="muted">Líder: ${escapeHtml(baseRecord.leader_name)} · Motivo: ${escapeHtml(baseRecord.reason)}</div>`:''}
+ ${(pendingWorkshop||status==='Na oficina')&&(v.maintenance_description||v.workshop_reason)?`<div class="status"><strong>${status==='Na oficina'?'Motivo / serviço da oficina:':'Serviço / chamado solicitado:'}</strong> ${escapeHtml(v.maintenance_description||v.workshop_reason)}</div>`:''}
+ <div class="vehicle-edit-fields" id="edit-fields-${v.id}" hidden>
+  <div class="grid">
+   <div class="field"><label>Grupo / classificação</label><select id="group-${v.id}"><option value="">Selecione</option><option value="Gestão" ${groupValue==='Gestão'||MANAGEMENT.includes(groupValue)?'selected':''}>Gestão</option>${[...LEADERS,...MANAGEMENT].map(x=>`<option value="${escapeHtml(x)}" ${groupValue===x?'selected':''}>${escapeHtml(x)}</option>`).join('')}</select></div>
+   <div class="field"><label>Líder / responsável</label><input id="leader-${v.id}" value="${escapeHtml(leaderValue)}" placeholder="Nome do líder ou responsável"></div>
+   <div class="field"><label>Situação</label><select id="status-${v.id}">${['Apto','Na oficina','Não apto','Na base'].map(x=>`<option value="${x}" ${status===x?'selected':''}>${x==='Na base'?'Ficou na base':x}</option>`).join('')}</select></div>
+   <div class="field"><label>Oficina</label><input id="workshop-${v.id}" value="${escapeHtml(v.workshop_name||'')}" placeholder="Nome da oficina"></div>
+   <div class="field"><label>Data de envio à oficina</label><input type="date" id="sent-${v.id}" value="${String(v.sent_to_workshop_at||'').slice(0,10)}"></div>
+   <div class="field"><label>Data de retirada</label><input type="date" id="returned-${v.id}" value="${String(v.workshop_return_at||'').slice(0,10)}"></div>
+  </div>
+  <div class="field"><label>Descrição da manutenção / motivo</label><textarea id="maintenance-${v.id}">${escapeHtml(v.maintenance_description||v.workshop_reason||'')}</textarea></div>
+  <div class="bar"><span class="muted">${v.status_updated_at?'Atualizado: '+escapeHtml(formatInspectionDate(v.status_updated_at)):'Sem atualização'}</span><button class="small-btn" type="button" data-save-vehicle="${v.id}">Salvar alterações</button></div>
+ </div>`;
+ return card;
+}
+function renderWorkshopTable(list){const wrap=document.createElement('div');wrap.className='fleet-table-wrap';const table=document.createElement('table');table.className='fleet-table';table.innerHTML='<thead><tr><th>VEÍCULO</th><th>OFICINA</th><th>DESCRIÇÃO DA MANUTENÇÃO</th><th>DATA DE ENVIO</th><th>RETIRADA OFICINA</th><th>LÍDER</th><th>SITUAÇÃO</th></tr></thead><tbody></tbody>';const body=table.querySelector('tbody');for(const v of list){const tr=document.createElement('tr');tr.innerHTML=`<td><strong>${escapeHtml(v.plate)}</strong></td><td>${escapeHtml(v.workshop_name||'Não informada')}</td><td>${escapeHtml(v.maintenance_description||v.workshop_reason||'—')}</td><td>${escapeHtml(v.sent_to_workshop_at||'—')}</td><td>${escapeHtml(v.workshop_return_at||'—')}</td><td>${escapeHtml(v.leader_name||managementOwner(v)||'—')}</td><td>${escapeHtml(normStatus(v))}</td>`;body.appendChild(tr)}wrap.appendChild(table);return wrap}
+async function registerBaseVehicle(){
+ const plate=$('baseVehiclePlate').value.trim().toUpperCase(),leader=$('baseVehicleLeader').value.trim(),reason=$('baseVehicleReason').value,photo=$('baseVehiclePhoto').files[0],request=$('baseWorkshopRequest').value.trim(),btn=$('registerBaseVehicleBtn');
+ if(!plate||!leader||!reason||!photo){message('appMsg','Preencha placa, líder, motivo e foto.','error');return}if(reason==='Aguardando chamado oficina'&&!request){message('appMsg','Descreva o serviço ou chamado solicitado.','error');return}
+ btn.disabled=true;btn.textContent='Salvando...';
+ try{let v=vehiclesCache.find(x=>plateNorm(x.plate)===plateNorm(plate));if(v&&normStatus(v)==='Na base')throw new Error('Este veículo já está registrado como Na base.');const previousStatus=v?normStatus(v):'Apto';
+ if(v){const {error}=await db.from('vehicles').update({status:'Na base',leader_name:leader,maintenance_description:reason==='Aguardando chamado oficina'?request:null,workshop_reason:reason==='Aguardando chamado oficina'?request:null,status_updated_at:new Date().toISOString()}).eq('id',v.id);if(error)throw error}
+ else{const {data,error}=await db.from('vehicles').insert({plate,company:'Águas do Rio',status:'Na base',leader_name:leader,maintenance_description:reason==='Aguardando chamado oficina'?request:null,workshop_reason:reason==='Aguardando chamado oficina'?request:null,status_updated_at:new Date().toISOString()}).select('id').single();if(error)throw error;v={id:data.id,plate,status:'Na base'}}
+ const ext=(photo.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg',path='na-base/'+v.id+'/'+Date.now()+'.'+ext;const {error:upErr}=await db.storage.from('frota360-fotos').upload(path,photo,{contentType:photo.type,upsert:false});if(upErr)throw upErr;
+ const {error:recErr}=await db.from('vehicle_base_records').insert({vehicle_id:v.id,plate,leader_name:leader,reason,photo_path:path});if(recErr)throw recErr;
+ const {error:eventErr}=await db.from('vehicle_base_events').insert({vehicle_id:v.id,plate,event_type:'entrada',previous_status:previousStatus,event_at:new Date().toISOString()});if(eventErr)throw eventErr;message('appMsg',reason==='Aguardando chamado oficina'?'Veículo registrado na aba Aguardando chamado/Oficina.':'Veículo registrado na base. Ele ficará somente na aba Na base.','success');await loadFleet();fleetView='base';$('fleetSubtabs').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x.dataset.fleetView==='base'));await renderVehicles()
+ }catch(err){message('appMsg','Não foi possível registrar: '+err.message,'error')}finally{btn.disabled=false;btn.textContent='Registrar veículo na base'}
+}
+async function registerAwaitingVehicle(){
+ const plate=$('awaitPlate').value.trim().toUpperCase(),leader=$('awaitLeader').value.trim(),request=$('awaitRequest').value.trim(),photo=$('awaitPhoto').files[0],btn=$('registerAwaitingBtn');
+ if(!plate||!leader||!request||!photo){message('appMsg','Preencha placa, líder, serviço solicitado e foto.','error');return}
+ btn.disabled=true;btn.textContent='Salvando...';
+ try{let v=vehiclesCache.find(x=>plateNorm(x.plate)===plateNorm(plate));if(v&&normStatus(v)==='Na base'&&hasOpenBaseEntry(v))throw new Error('Este veículo já está aguardando chamado.');const previousStatus=v?normStatus(v):'Apto';
+ if(v){const {error}=await db.from('vehicles').update({status:'Na base',leader_name:leader,maintenance_description:request,workshop_reason:request,status_updated_at:new Date().toISOString()}).eq('id',v.id);if(error)throw error}
+ else{const {data,error}=await db.from('vehicles').insert({plate,company:'Águas do Rio',status:'Na base',leader_name:leader,maintenance_description:request,workshop_reason:request,status_updated_at:new Date().toISOString()}).select('id').single();if(error)throw error;v={id:data.id,plate,status:'Na base'}}
+ const ext=(photo.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg',path='na-base/'+v.id+'/'+Date.now()+'.'+ext;const {error:upErr}=await db.storage.from('frota360-fotos').upload(path,photo,{contentType:photo.type,upsert:false});if(upErr)throw upErr;
+ const {error:recErr}=await db.from('vehicle_base_records').insert({vehicle_id:v.id,plate,leader_name:leader,reason:'Aguardando chamado oficina',photo_path:path});if(recErr)throw recErr;
+ const activeBaseEvent=baseEventsCache.find(e=>plateNorm(e.plate)===plateNorm(plate));if(!(previousStatus==='Na base'&&activeBaseEvent?.event_type==='entrada')){const {error:eventErr}=await db.from('vehicle_base_events').insert({vehicle_id:v.id,plate,event_type:'entrada',previous_status:previousStatus,event_at:new Date().toISOString()});if(eventErr)throw eventErr}
+ message('appMsg','Veículo registrado em Aguardando chamado/Oficina.','success');await loadFleet();fleetView='aguardando';$('fleetSubtabs').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x.dataset.fleetView==='aguardando'));await renderVehicles();
+ }catch(err){message('appMsg','Não foi possível registrar: '+err.message,'error')}finally{btn.disabled=false;btn.textContent='Registrar aguardando chamado'}
+}
+
+async function removeBaseVehicle(id,fromAwaiting=false){
+ const v=vehiclesCache.find(x=>String(x.id)===String(id));if(!v)return;
+ if(!confirm('Retirar '+v.plate+' da lista '+(fromAwaiting?'“Aguardando chamado/Oficina”':'“Na base”')+'? O registro histórico será mantido.'))return;
+ try{
+  // Consulta o evento mais recente pelo ID do veículo (mais confiável que comparar somente a placa).
+  let latest=null;
+  const byId=await db.from('vehicle_base_events').select('id,vehicle_id,plate,event_type,event_at,previous_status').eq('vehicle_id',v.id).order('event_at',{ascending:false}).limit(1).maybeSingle();
+  if(byId.error)throw byId.error;
+  latest=byId.data||null;
+  // Compatibilidade com registros antigos que foram gravados sem vehicle_id.
+  if(!latest){
+   const byPlate=await db.from('vehicle_base_events').select('id,vehicle_id,plate,event_type,event_at,previous_status').eq('plate',v.plate).order('event_at',{ascending:false}).limit(1).maybeSingle();
+   if(byPlate.error)throw byPlate.error;
+   latest=byPlate.data||null;
+  }
+  const record=latestBaseRecord(v);
+  const isBaseNow=normStatus(v)==='Na base';
+  // Só permite retirada se o veículo estiver na base e houver histórico ou registro de base que o comprove.
+  if(!isBaseNow)throw new Error('Este veículo não está marcado como Na base. Atualize a página e confira a situação.');
+  if(!latest&&!record)throw new Error('Não encontrei histórico nem registro de entrada na base para este veículo. Confira o cadastro antes de tentar novamente.');
+  const restoreStatus=(latest?.event_type==='entrada'?(latest.previous_status||'Apto'):(latest?.previous_status||'Apto'));
+  // Se já existir uma saída registrada, não duplica o evento; corrige somente a situação do veículo.
+  if(!latest||latest.event_type!=='saida'){
+   const {error:evError}=await db.from('vehicle_base_events').insert({vehicle_id:v.id,plate:v.plate,event_type:'saida',previous_status:restoreStatus,event_at:new Date().toISOString()});
+   if(evError)throw evError;
+  }
+  const {error:updateError}=await db.from('vehicles').update({status:restoreStatus,status_updated_at:new Date().toISOString()}).eq('id',v.id);
+  if(updateError)throw updateError;
+  message('appMsg','Veículo '+v.plate+' retirado da lista. O histórico foi preservado.','success');
+  await loadFleet();
+ }catch(err){message('appMsg','Não foi possível retirar o veículo: '+err.message,'error')}
+}
+
+async function renderVehicles(){
+ const box=$('vehiclesList');
+ const registration=$('vehicleRegistration'),registrationHome=$('vehicleRegistrationHome');
+ if(registration&&registration.parentElement===box)registrationHome.appendChild(registration);
+ box.innerHTML='';
+ const list=filteredVehicles();
+ const exportBar=document.createElement('div');exportBar.className='bar';exportBar.style.justifyContent='flex-end';exportBar.innerHTML='<button type="button" class="secondary small-btn" id="exportCurrentFleetView">Exportar esta aba em PDF</button>';box.appendChild(exportBar);exportBar.querySelector('button').addEventListener('click',()=>exportFleetPdf(fleetView));
+ if(fleetView==='cadastro'){
+  registration.open=true;
+  box.appendChild(registration);
+  $('vehicleRegistrationSummary').textContent='＋ Cadastro de veículos';
+  $('saveVehicleBtn').textContent='Cadastrar veículo';
+  return;
+ }
+ if(registration.parentElement!==registrationHome)registrationHome.appendChild(registration);
+ registration.open=false;
+ $('vehicleRegistrationSummary').textContent='＋ Cadastrar veículo';
+ if(fleetView==='oficina'){const note=document.createElement('div');note.className='status';note.textContent='Somente veículos com situação atual “Na oficina”. Cada veículo tem edição e motivo/serviço junto à sua identificação.';box.appendChild(note)}
+ if(fleetView==='aguardando'){const note=document.createElement('div');note.className='status';note.textContent='Veículos registrados na base com motivo “Aguardando chamado oficina”. Ao alterar a situação para “Na oficina”, eles sairão desta lista e passarão para a aba Oficina.';box.appendChild(note);const form=document.createElement('div');form.className='record';form.innerHTML=`<h3>Registrar veículo aguardando chamado</h3><p class="muted">Informe a placa, o responsável, o serviço solicitado e uma foto do veículo.</p><div class="grid"><div class="field"><label>Placa / identificação *</label><input id="awaitPlate" placeholder="Ex.: ABC1D23"></div><div class="field"><label>Líder responsável *</label><input id="awaitLeader" placeholder="Nome do líder"></div><div class="field"><label>Foto do veículo *</label><input id="awaitPhoto" type="file" accept="image/*" capture="environment"></div><div class="field"><label>Serviço / chamado solicitado *</label><textarea id="awaitRequest" placeholder="Descreva o defeito ou serviço solicitado"></textarea></div></div><button type="button" id="registerAwaitingBtn">Registrar aguardando chamado</button>`;box.appendChild(form);$('registerAwaitingBtn').addEventListener('click',registerAwaitingVehicle)}
+ if(fleetView==='base'){ 
+  const entry=document.createElement('div');
+  entry.className='record';
+  entry.innerHTML=`<h3>Registrar veículo na base</h3><p class="muted">Informe placa, líder, motivo e foto do veículo.</p><div class="grid"><div class="field"><label for="baseVehiclePlate">Placa / identificação *</label><input id="baseVehiclePlate" placeholder="Ex.: ABC1D23" autocomplete="off" required></div><div class="field"><label for="baseVehicleLeader">Líder responsável *</label><input id="baseVehicleLeader" placeholder="Nome do líder" required></div><div class="field"><label for="baseVehicleReason">Motivo *</label><select id="baseVehicleReason" required><option value="">Selecione</option><option>Folga</option><option>Férias</option><option>Falta</option><option>Aguardando chamado oficina</option></select></div><div class="field"><label for="baseVehiclePhoto">Foto do veículo *</label><input id="baseVehiclePhoto" type="file" accept="image/*" capture="environment" required></div><div class="field"><label for="baseWorkshopRequest">Serviço / chamado solicitado (obrigatório se aguardar oficina)</label><textarea id="baseWorkshopRequest" placeholder="Descreva o defeito ou serviço solicitado"></textarea></div></div><button type="button" id="registerBaseVehicleBtn">Registrar veículo na base</button>`;
+  box.appendChild(entry);
+  $('registerBaseVehicleBtn').addEventListener('click',registerBaseVehicle);
+  $('baseVehiclePlate').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();registerBaseVehicle()}});
+ }
+ if(!list.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Nenhum veículo encontrado nesta área.';box.appendChild(empty);return}
+ if(fleetView==='todos'){
+  const managementRows=list.filter(isFleetManagementVehicle);
+  if(managementRows.length){const details=document.createElement('details');details.className='fleet-group';details.open=false;details.innerHTML=`<summary>Veículos da gestão · ${managementRows.length} veículo(s)</summary><div class="fleet-group-content"></div>`;const content=details.querySelector('.fleet-group-content');managementRows.forEach(v=>content.appendChild(vehicleEditor(v)));box.appendChild(details)}
+  const ordinary=list.filter(v=>!isFleetManagementVehicle(v));
+  const excludedNames=new Set(['tes','testes','testess','teste','outros veiculos']);
+  const canonical=new Map(LEADERS.map(x=>[normalizeOwner(x),x]));
+  const dynamicOwners=[...new Set(ordinary.map(v=>managementOwner(v)||v.leader_name).filter(x=>x&&!excludedNames.has(normalizeOwner(x))&&!canonical.has(normalizeOwner(x))))];
+  const groups=[...LEADERS.filter(x=>!excludedNames.has(normalizeOwner(x))),...dynamicOwners];
+  for(const g of groups){const gKey=normalizeOwner(g);const rows=ordinary.filter(v=>normalizeOwner(managementOwner(v)||v.leader_name)===gKey);if(!rows.length)continue;const details=document.createElement('details');details.className='fleet-group';details.open=false;const counts={apto:rows.filter(v=>normStatus(v)==='Apto').length,oficina:rows.filter(v=>normStatus(v)==='Na oficina').length,nao:rows.filter(v=>normStatus(v)==='Não apto').length,base:rows.filter(v=>normStatus(v)==='Na base').length};details.innerHTML=`<summary>${escapeHtml(g)} · ${rows.length} veículo(s) <span class="muted">| Aptos: ${counts.apto} · Oficina: ${counts.oficina} · Não aptos: ${counts.nao} · Base: ${counts.base}</span></summary><div class="fleet-group-content"></div>`;const content=details.querySelector('.fleet-group-content');rows.forEach(v=>content.appendChild(vehicleEditor(v)));box.appendChild(details)}
+ }else if(fleetView==='excluir'){
+  const note=document.createElement('div');note.className='status';note.textContent='Área de exclusão. Confira a placa com atenção. A exclusão remove o cadastro do veículo da lista e não deve ser usada para apenas mudar sua situação.';box.appendChild(note);
+  list.forEach(v=>{const card=vehicleEditor(v);const action=document.createElement('div');action.className='bar';action.style.marginTop='10px';action.innerHTML=`<button type="button" class="small-btn danger" data-delete-vehicle="${v.id}">Excluir veículo</button>`;card.appendChild(action);box.appendChild(card)});
+ }else if(fleetView==='daniel'){
+  list.forEach(v=>box.appendChild(vehicleEditor(v)));
+ }else if(fleetView==='gestao'||fleetView==='lideres'){
+  const rows=fleetView==='gestao'?list.filter(isFleetManagementVehicle):list.filter(v=>!isFleetManagementVehicle(v));
+  rows.forEach(v=>box.appendChild(vehicleEditor(v)));
+ }else list.forEach(v=>{const card=vehicleEditor(v);if(fleetView==='base'||fleetView==='aguardando'){const action=document.createElement('div');action.className='bar';action.style.marginTop='10px';action.innerHTML=fleetView==='base'?`<button type="button" class="small-btn secondary" data-remove-base="${v.id}">Retirar da lista (manter histórico)</button>`:`<button type="button" class="small-btn secondary" data-remove-awaiting="${v.id}">Retirar veículo (manter histórico)</button>`;card.appendChild(action)}box.appendChild(card)});
+ if(fleetView==='base'||fleetView==='aguardando'){
+  for(const v of list){
+   const card=[...box.querySelectorAll('.vehicle-card')].find(el=>el.querySelector('[data-save-vehicle]')?.dataset.saveVehicle===String(v.id));
+   if(!card)continue;
+   const rec=baseRecordsCache.filter(x=>String(x.vehicle_id)===String(v.id)||plateNorm(x.plate)===plateNorm(v.plate)).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0))[0];
+   if(!rec?.photo_path)continue;
+   const anchor=card.querySelector('.vehicle-summary')||card.firstChild;
+   const photoBox=document.createElement('div');photoBox.className='base-photo-loading status';photoBox.textContent='Carregando foto do veículo...';
+   card.insertBefore(photoBox,anchor);
+   try{
+    const {data:file,error:photoError}=await db.storage.from('frota360-fotos').createSignedUrl(rec.photo_path,3600);
+    if(photoError)throw photoError;
+    if(!file?.signedUrl)throw new Error('O Supabase não retornou o endereço da foto.');
+    const img=document.createElement('img');img.className='photo-full';img.loading='eager';img.src=file.signedUrl;img.alt='Foto do veículo '+v.plate;img.addEventListener('click',()=>openPhotoViewer(file.signedUrl,'Veículo '+v.plate));
+    img.addEventListener('error',()=>{photoBox.className='status error';photoBox.textContent='A foto está cadastrada, mas o navegador não conseguiu carregar o arquivo. Verifique o acesso ao bucket frota360-fotos.';img.remove()},{once:true});
+    const caption=document.createElement('div');caption.className='base-photo-caption';caption.textContent='Foto do veículo · toque na imagem para ampliar';
+    photoBox.replaceWith(img);img.insertAdjacentElement('afterend',caption);
+   }catch(photoError){photoBox.className='status error';photoBox.textContent='Não foi possível abrir a foto: '+(photoError?.message||'erro desconhecido')+'. O registro da foto foi localizado.';}
+  }
+ }
+ box.querySelectorAll('[data-remove-base]').forEach(btn=>btn.addEventListener('click',()=>removeBaseVehicle(btn.dataset.removeBase,false)));
+ box.querySelectorAll('[data-remove-awaiting]').forEach(btn=>btn.addEventListener('click',()=>removeBaseVehicle(btn.dataset.removeAwaiting,true)));
+ box.querySelectorAll('[data-delete-vehicle]').forEach(btn=>btn.addEventListener('click',()=>deleteVehicleFromList(btn.dataset.deleteVehicle)));
+ box.querySelectorAll('[data-toggle-edit]').forEach(btn=>btn.addEventListener('click',()=>{
+  const fields=$('edit-fields-'+btn.dataset.toggleEdit);const opening=fields.hidden;fields.hidden=!opening;btn.textContent=opening?'Fechar':'Editar';
+ }));
+ box.querySelectorAll('[data-save-vehicle]').forEach(btn=>btn.addEventListener('click',()=>saveVehicleStatus(btn.dataset.saveVehicle)));
+ box.querySelectorAll('[id^="returned-"]').forEach(input=>input.addEventListener('change',()=>{
+  const id=input.id.replace('returned-','');const status=$('status-'+id);
+  if(input.value&&status.value==='Na oficina')status.value='Apto';
+ }));
+}
+async function deleteVehicleFromList(id){
+ const v=vehiclesCache.find(x=>String(x.id)===String(id));if(!v)return;
+ if(!confirm('Tem certeza que deseja excluir o veículo '+v.plate+' do cadastro da frota? Esta ação não pode ser desfeita.'))return;
+ try{
+  const {error}=await db.from('vehicles').delete().eq('id',v.id);
+  if(error)throw error;
+  message('appMsg','Veículo '+v.plate+' excluído do cadastro.','success');
+  await loadFleet();
+ }catch(err){message('appMsg','Não foi possível excluir '+v.plate+': '+err.message,'error')}
+}
+
+async function saveVehicleStatus(id){
+ const v=vehiclesCache.find(x=>x.id===id);if(!v)return;
+ const group=$('group-'+id).value,leader=$('leader-'+id).value.trim(),statusInput=$('status-'+id).value,workshop=$('workshop-'+id).value.trim(),sent=$('sent-'+id).value||null,returned=$('returned-'+id).value||null,description=$('maintenance-'+id).value.trim();
+ let status=statusInput;
+ if(returned&&statusInput==='Na oficina')status='Apto';
+ if(status==='Na oficina'&&!sent){message('appMsg','Informe a data de envio à oficina.','error');return}
+ const payload={vehicle_group:group||null,leader_name:leader||null,status,workshop_name:workshop||null,maintenance_description:description||null,workshop_reason:description||null,sent_to_workshop_at:sent,workshop_return_at:returned,status_updated_at:new Date().toISOString()};
+ const btn=document.querySelector(`[data-save-vehicle="${id}"]`);btn.disabled=true;
+ try{if(normStatus(v)!==status&&(normStatus(v)==='Na oficina'||status==='Na oficina')){const eventType=status==='Na oficina'?'entrada':'saida';const selectedDate=eventType==='entrada'?sent:returned;const eventAt=selectedDate?new Date(selectedDate+'T00:00:00').toISOString():new Date().toISOString();const {error:logError}=await db.from('vehicle_status_events').insert({vehicle_id:v.id,plate:v.plate,status:'Na oficina',event_type:eventType,event_at:eventAt});if(logError)throw logError}if(normStatus(v)==='Na base'&&status!=='Na base'){const latest=baseEventsCache.find(e=>plateNorm(e.plate)===plateNorm(v.plate));if(latest&&latest.event_type==='entrada'){const {error:baseExitError}=await db.from('vehicle_base_events').insert({vehicle_id:v.id,plate:v.plate,event_type:'saida',previous_status:latest.previous_status||'Apto',event_at:new Date().toISOString()});if(baseExitError)throw baseExitError}}const {error}=await db.from('vehicles').update(payload).eq('id',id);if(error)throw error;message('appMsg','Dados do veículo atualizados.','success');await loadFleet()}
+ catch(err){message('appMsg','Não foi possível salvar: '+err.message,'error')}
+ finally{btn.disabled=false}
+}
+async function registerVehicle(e){
+ e.preventDefault();
+ const vehicleForm=e.currentTarget;
+ const btn=vehicleForm.querySelector('#saveVehicleBtn');
+ const plate=$('vehiclePlate').value.trim().toUpperCase();
+ const company=$('vehicleCompany').value.trim()||'Águas do Rio';
+ const leader=$('vehicleLeader').value;
+ const selectedStatus=$('vehicleInitialStatus').value;
+ const description=$('vehicleService').value.trim();
+ if(!plate||!leader){message('appMsg','Informe a placa e selecione o líder responsável.','error');return}
+ if(selectedStatus!=='Apto'&&!description){message('appMsg','Informe obrigatoriamente o motivo ou serviço solicitado.','error');$('vehicleService').focus();return}
+ if(vehiclesCache.some(v=>plateNorm(v.plate)===plateNorm(plate))){message('appMsg','Esta placa já está cadastrada na frota. Use a edição do veículo existente.','error');return}
+ btn.disabled=true;btn.textContent='Cadastrando...';
+ const now=new Date(),iso=now.toISOString(),today=iso.slice(0,10);
+ try{
+  const isAwaiting=selectedStatus==='Aguardando chamado/Oficina';
+  const dbStatus=isAwaiting?'Na base':selectedStatus;
+  const vehiclePayload={plate,company,leader_name:leader,status:dbStatus,maintenance_description:description||null,workshop_reason:description||null,sent_to_workshop_at:selectedStatus==='Na oficina'?today:null,status_updated_at:iso};
+  const {data,error}=await db.from('vehicles').insert(vehiclePayload).select('id,plate').single();
+  if(error)throw error;
+  if(selectedStatus==='Na oficina'){
+   const {error:eventError}=await db.from('vehicle_status_events').insert({vehicle_id:data.id,plate,status:'Na oficina',event_type:'entrada',event_at:iso});
+   if(eventError)throw eventError;
+  }
+  if(isAwaiting){
+   const {error:recordError}=await db.from('vehicle_base_records').insert({vehicle_id:data.id,plate,leader_name:leader,reason:'Aguardando chamado oficina',photo_path:null});
+   if(recordError)throw recordError;
+   const {error:eventError}=await db.from('vehicle_base_events').insert({vehicle_id:data.id,plate,event_type:'entrada',previous_status:'Apto',event_at:iso});
+   if(eventError)throw eventError;
+  }
+  vehicleForm.reset();vehicleForm.querySelector('#vehicleCompany').value='Águas do Rio';vehicleForm.querySelector('#vehicleServiceField').style.display='none';vehicleForm.querySelector('#vehicleService').required=false;
+  message('appMsg','Veículo cadastrado com sucesso e encaminhado para a lista correspondente.','success');
+  await loadFleet();
+  fleetView=isAwaiting?'aguardando':selectedStatus==='Na oficina'?'oficina':'todos';
+  $('fleetSubtabs').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x.dataset.fleetView===fleetView));
+  await renderVehicles();
+ }catch(err){message('appMsg','Não foi possível cadastrar o veículo: '+err.message,'error')}
+ finally{btn.disabled=false;btn.textContent='Cadastrar veículo'}
+}
+async function exportFleetPdf(scope='all'){
+ const allGroups=[['Todos os veículos',vehiclesCache.filter(v=>!isHiddenTodosVehicle(v))],['Oficina',vehiclesCache.filter(v=>normStatus(v)==='Na oficina')],['Aguardando chamado/Oficina',vehiclesCache.filter(v=>hasOpenBaseEntry(v))],['Aptos',vehiclesCache.filter(v=>normStatus(v)==='Apto')],['Não aptos',vehiclesCache.filter(v=>normStatus(v)==='Não apto')],['Na base',vehiclesCache.filter(v=>normStatus(v)==='Na base'&&!isHiddenBaseVehicle(v))],['Veículos da gestão',vehiclesCache.filter(isFleetManagementVehicle)]];
+ const names={todos:'Todos os veículos',daniel:'Daniel',oficina:'Oficina',aguardando:'Aguardando chamado/Oficina',aptos:'Aptos',naoaptos:'Não aptos',base:'Na base',gestao:'Veículos da gestão',lideres:'Veículos dos líderes',excluir:'Excluir veículos'};
+ let statusGroups=scope==='all'?allGroups:allGroups.filter(([name])=>name===names[scope]);
+ if(scope==='daniel')statusGroups=[['Daniel',vehiclesCache.filter(v=>String(managementOwner(v)||v.leader_name||'').trim().toLocaleLowerCase('pt-BR')==='daniel')]];
+ if(scope==='lideres')statusGroups=[['Veículos dos líderes',vehiclesCache.filter(v=>!isFleetManagementVehicle(v))]];
+ if(scope==='todos')statusGroups=[['Todos os veículos',vehiclesCache.filter(v=>!isHiddenTodosVehicle(v))],['Veículos da gestão',vehiclesCache.filter(isFleetManagementVehicle)]];
+ const chartIds=['dashRanking','dashAlerts','dashTrend'];
+ const chartHtml=scope==='all'?'<div class="print-section"><h3>Distribuição da frota</h3>'+[['Aptos','Apto'],['Na oficina','Na oficina'],['Não aptos','Não apto'],['Na base','Na base']].map(([label,status])=>{const n=vehiclesCache.filter(v=>normStatus(v)===status).length;return '<p>'+label+': '+n+'</p><div style="height:12px;background:#edf2f5;margin:4px 0 9px"><div style="height:12px;background:#087da5;width:'+(vehiclesCache.length?n/vehiclesCache.length*100:0)+'%"></div></div>'}).join('')+'</div>'+chartIds.map(id=>{const el=$(id);return el?'<div class="print-section"><h3>'+escapeHtml(id==='dashRanking'?'Itens com mais não conformidades':id==='dashAlerts'?'Alertas de veículos':'Inspeções por mês')+'</h3>'+el.outerHTML+'</div>':''}).join(''):'';
+ const tables=statusGroups.map(([name,rows])=>{const isWorkshop=name==='Oficina';const cols=isWorkshop?'<colgroup><col style="width:220px"><col style="width:125px"><col style="width:125px"></colgroup>':'<colgroup><col style="width:90px"><col style="width:105px"><col style="width:110px"><col style="width:175px"><col style="width:340px"><col style="width:100px"></colgroup>';const headers=isWorkshop?'<thead><tr><th>Líder</th><th>Situação</th><th>Placa</th></tr></thead>':'<thead><tr><th>Placa</th><th>Situação</th><th>Líder</th><th>Oficina</th><th>Motivo / serviço</th><th>Grupo</th></tr></thead>';const body=rows.map(v=>isWorkshop?'<tr><td>'+escapeHtml(v.leader_name||managementOwner(v)||'—')+'</td><td>'+escapeHtml(normStatus(v))+'</td><td class="plate-cell">'+escapeHtml(v.plate||'—')+'</td></tr>':'<tr><td class="plate-cell">'+escapeHtml(v.plate||'—')+'</td><td>'+escapeHtml(normStatus(v))+'</td><td>'+escapeHtml(v.leader_name||managementOwner(v)||'—')+'</td><td>'+escapeHtml(v.workshop_name||'—')+'</td><td>'+escapeHtml(v.maintenance_description||v.workshop_reason||latestBaseRecord(v)?.reason||'—')+'</td><td>'+escapeHtml(v.vehicle_group||'—')+'</td></tr>').join('');return '<section class="print-section"><h2>'+escapeHtml(name)+' ('+rows.length+')</h2><table class="print-table'+(isWorkshop?' workshop-report-table':'')+'">'+cols+headers+'<tbody>'+body+'</tbody></table></section>';}).join('');
+ const historyRows=inspectionsCache.map(r=>'<tr><td>'+escapeHtml(r.vehicle_label||'—')+'</td><td>'+escapeHtml(r.team_name||'—')+'</td><td>'+escapeHtml(r.leader||'—')+'</td><td>'+escapeHtml(formatInspectionDate(r.inspection_date))+'</td><td>'+inspectionBadCount(r)+'</td></tr>').join('');
+ const historyHtml=scope==='all'?'<section class="print-section"><h2>Histórico de inspeções ('+inspectionsCache.length+')</h2><table class="print-table"><thead><tr><th>Veículo</th><th>Equipe</th><th>Líder</th><th>Data</th><th>Não conformidades</th></tr></thead><tbody>'+historyRows+'</tbody></table></section>':'';
+ const title=scope==='all'?'Todas as abas':(names[scope]||'Relatório da frota');
+ const report=document.createElement('div');
+ report.id='fleetPdfReport';
+ report.style.cssText='position:absolute;left:0;top:'+window.scrollY+'px;width:1000px;min-height:300px;padding:22px;background:#fff;color:#183244;font:12px Arial;z-index:99999;box-sizing:border-box;display:block;visibility:visible;opacity:1;overflow:visible;';
+ report.innerHTML='<style>#fleetPdfReport h1{color:#062b49;font-size:22px}#fleetPdfReport h2{font-size:16px;color:#062b49;margin:12px 0 6px}#fleetPdfReport h3{font-size:13px}#fleetPdfReport .print-section{margin:18px 0;break-inside:auto;page-break-inside:auto}#fleetPdfReport .print-table{width:100%;border-collapse:collapse;font-size:10px}#fleetPdfReport .print-table th,#fleetPdfReport .print-table td{border:1px solid #cbd9e0;padding:5px;text-align:left;vertical-align:top}#fleetPdfReport .chart-row{display:flex;gap:10px;margin:5px 0}#fleetPdfReport .chart-track{height:10px;background:#edf2f5;flex:1}#fleetPdfReport .chart-fill{height:10px;background:#087da5}#fleetPdfReport .record{margin:10px 0;padding:10px;border:1px solid #dce6eb;border-radius:8px}#fleetPdfReport table{page-break-inside:auto}#fleetPdfReport tr{page-break-inside:avoid;page-break-after:auto}</style><h1>ÁGUAS DO RIO — FROTA / RECUPERAÇÃO DE CORTADOS</h1><p><strong>'+escapeHtml(title)+'</strong> · Relatório gerado em '+escapeHtml(new Date().toLocaleString('pt-BR'))+'</p>'+(scope==='all'?'<h2>Painel e gráficos</h2><p>Total de veículos: '+vehiclesCache.length+' · Aptos: '+vehiclesCache.filter(v=>normStatus(v)==='Apto').length+' · Oficina: '+vehiclesCache.filter(v=>normStatus(v)==='Na oficina').length+' · Aguardando chamado: '+vehiclesCache.filter(v=>hasOpenBaseEntry(v)).length+' · Não aptos: '+vehiclesCache.filter(v=>normStatus(v)==='Não apto').length+' · Na base: '+vehiclesCache.filter(v=>normStatus(v)==='Na base').length+'</p>':'')+chartHtml+tables+historyHtml;
+ const safeName=String(title).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'_').replace(/^_|_$/g,'').toLowerCase();
+ report.style.cssText='position:relative;width:1000px;min-height:300px;padding:22px;background:#fff;color:#183244;font:12px Arial;box-sizing:border-box;display:block;visibility:visible;opacity:1;overflow:visible;';
+ document.body.appendChild(report);
+ try{await downloadPdfReport(report,'relatorio_frota_'+safeName+'.pdf');message('appMsg','Pré-visualização do PDF da frota aberta.','success')}
+ catch(err){message('appMsg','Não foi possível baixar o PDF: '+(err?.message||'erro desconhecido'),'error')}
+ finally{report.remove()}
+}
+function startFleetRealtime(){if(fleetChannel)db.removeChannel(fleetChannel);fleetChannel=db.channel('frota360-vehicles-live').on('postgres_changes',{event:'*',schema:'public',table:'vehicles'},()=>loadFleet()).subscribe()}
+
+async function loadUsers(){const box=$('usersList');if(!box)return;box.textContent='Carregando usuários...';try{const {data,error}=await db.from('profiles').select('full_name,role').order('full_name');if(error)throw error;box.innerHTML=(data||[]).length?data.map(u=>{const p=String(u.full_name||'Usuário').trim().split(/\\s+/),name=p.length>1?p[0]+' '+p[p.length-1]:p[0];return '<div class="history-row"><strong>'+escapeHtml(name)+'</strong><span class="pill">'+escapeHtml(u.role||'Usuário')+'</span></div>'}).join(''):'<p class="muted">Nenhum usuário cadastrado.</p>'}catch(e){box.innerHTML='<p class="status error">'+escapeHtml(e.message)+'</p>'}}
+async function loadTeamStatus(){const box=$('teamStatusList');if(!box)return;box.textContent='Carregando equipes...';try{const {data:teams,error}=await db.from('fleet_teams').select('team_name').eq('active',true).order('team_name');if(error)throw error;const now=new Date(),from=new Date(now.getFullYear(),now.getMonth(),1).toISOString(),to=new Date(now.getFullYear(),now.getMonth()+1,1).toISOString();const {data:checks,error:ce}=await db.from('inspections').select('team_name').gte('inspection_date',from).lt('inspection_date',to);if(ce)throw ce;const received=new Set((checks||[]).map(x=>String(x.team_name||'').trim().toLocaleLowerCase('pt-BR')));box.innerHTML=(teams||[]).length?teams.map(t=>{const done=received.has(String(t.team_name).trim().toLocaleLowerCase('pt-BR'));return '<div class="history-row"><strong>'+escapeHtml(t.team_name)+'</strong><span class="pill '+(done?'good':'pending')+'">'+(done?'Checklist recebido':'Pendente')+'</span></div>'}).join(''):'<p class="muted">Cadastre as equipes esperadas para acompanhar pendências.</p>'}catch(e){box.innerHTML='<p class="status error">Falha ao carregar equipes. Execute o SQL de atualização.</p>'}}
+async function registerFleetTeam(e){e.preventDefault();const team_name=$('teamRegisterName').value.trim();if(!team_name)return;try{const {error}=await db.from('fleet_teams').insert({team_name,active:true});if(error)throw error;$('teamRegisterForm').reset();await loadTeamStatus();message('appMsg','Equipe cadastrada.','success')}catch(err){message('appMsg','Não foi possível cadastrar: '+err.message,'error')}}
+
+/* EVENTOS */
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();hide('loginMsg');const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){message('loginMsg','Não foi possível entrar: '+error.message,'error');return}await showApp(data.session)});
+$('logoutBtn').addEventListener('click',async()=>{if(fleetChannel)await db.removeChannel(fleetChannel);await db.auth.signOut();location.reload()});
+$('publicForm').addEventListener('submit',submitPublicForm);$('refreshHistory').addEventListener('click',loadHistory);$('refreshFleet').addEventListener('click',loadFleet);$('vehicleForm').addEventListener('submit',registerVehicle);
+$('vehicleInitialStatus').addEventListener('change',()=>{const required=$('vehicleInitialStatus').value!=='Apto';$('vehicleServiceField').style.display=required?'block':'none';$('vehicleService').required=required;$('vehicleServiceLabel').textContent=$('vehicleInitialStatus').value==='Na oficina'?'Motivo / serviço da oficina *':'Serviço / chamado aguardando *';});
+$('teamRegisterForm').addEventListener('submit',registerFleetTeam);$('exportFleetPdf').addEventListener('click',()=>exportFleetPdf('all'));$('refreshTeams').addEventListener('click',loadTeamStatus);$('showBaseRanking').addEventListener('click',()=>showDurationRanking('base'));$('showWorkshopRanking').addEventListener('click',()=>showDurationRanking('workshop'));$('statusDurationRanking').addEventListener('click',e=>{const b=e.target.closest('[data-export-duration]');if(b)exportDurationRankingPdf(b.dataset.exportDuration)});$('fleetSearch').addEventListener('input',e=>{fleetSearch=e.target.value;renderVehicles()});$('dashboardPeriod').addEventListener('change',e=>{dashboardPeriod=e.target.value;renderInspectionDashboard()});$('fleetSummaryDay').value=localDayKey(new Date());$('fleetSummaryMonth').value=localDayKey(new Date()).slice(0,7);$('fleetSummaryDaily').addEventListener('click',()=>{fleetSummaryMode='daily';renderFleetPeriodSummary()});$('fleetSummaryMonthly').addEventListener('click',()=>{fleetSummaryMode='monthly';renderFleetPeriodSummary()});$('fleetSummaryDay').addEventListener('change',renderFleetPeriodSummary);$('fleetSummaryMonth').addEventListener('change',renderFleetPeriodSummary);$('historySearch').addEventListener('input',()=>loadHistory());$('dailyArchiveList').addEventListener('click',e=>{const b=e.target.closest('[data-day-report]');if(b)exportDailyInspectionPdf(b.dataset.dayReport)});document.querySelectorAll('[data-archive-tab]').forEach(b=>b.addEventListener('click',()=>{const tab=b.dataset.archiveTab;document.querySelectorAll('[data-archive-tab]').forEach(x=>x.classList.toggle('active',x===b));$('archiveDailyPanel').classList.toggle('hidden',tab!=='daily');$('archiveMonthlyPanel').classList.toggle('hidden',tab!=='monthly')}));$('monthlyArchiveList').addEventListener('click',e=>{const b=e.target.closest('[data-month-report]');if(b)exportMonthlyInspectionPdf(b.dataset.monthReport)});$('fleetSubtabs').addEventListener('click',e=>{const b=e.target.closest('[data-fleet-view]');if(!b)return;fleetView=b.dataset.fleetView;$('fleetSubtabs').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));renderVehicles()});
+document.querySelectorAll('[data-fleet-shortcut]').forEach(card=>{const open=async()=>{const view=card.dataset.fleetShortcut;fleetView=view;$('fleetSubtabs').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x.dataset.fleetView===view));await renderVehicles();$('vehiclesList').scrollIntoView({behavior:'smooth',block:'start'});};card.addEventListener('click',open);card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}})});$('closePhotoViewer').addEventListener('click',closePhotoViewer);$('photoViewer').addEventListener('click',e=>{if(e.target.id==='photoViewer')closePhotoViewer()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closePhotoViewer()});
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['fleet','history','users'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));if(b.dataset.tab==='history')loadHistory();if(b.dataset.tab==='fleet')loadFleet();if(b.dataset.tab==='users')loadUsers()}));
+
+
+/* MENU LATERAL OCULTO: abre nos três traços e navega diretamente aos tópicos */
+function setQuickMenu(open){
+ const menu=$('quickMenu'),backdrop=$('menuBackdrop'),toggle=$('menuToggle');
+ if(!menu||!backdrop||!toggle)return;
+ menu.classList.toggle('hidden',!open);backdrop.classList.toggle('hidden',!open);
+ toggle.setAttribute('aria-expanded',open?'true':'false');toggle.setAttribute('aria-label',open?'Fechar menu':'Abrir menu');
+ document.body.classList.toggle('menu-open',open);
+}
+$('menuToggle').addEventListener('click',()=>setQuickMenu($('quickMenu').classList.contains('hidden')));
+$('menuClose').addEventListener('click',()=>setQuickMenu(false));
+$('menuBackdrop').addEventListener('click',()=>setQuickMenu(false));
+document.querySelectorAll('[data-jump]').forEach(btn=>btn.addEventListener('click',()=>{
+ const targetId=btn.dataset.jump,tab=btn.dataset.tabJump;
+ if(tab){
+  document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));
+  ['fleet','history','users'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==tab));
+  if(tab==='history')loadHistory();if(tab==='users')loadUsers();
+ }else{
+  document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab==='fleet'));
+  ['fleet','history','users'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!=='fleet'));
+  if(tab==='fleet')loadFleet();
+ }
+ setQuickMenu(false);
+ requestAnimationFrame(()=>{const target=$(targetId);if(target)target.scrollIntoView({behavior:'smooth',block:'start'});});
+}));
+
+/* INICIALIZAÇÃO */
+if(isPublicForm){hide('loginView');$('publicView').classList.remove('hidden');renderChecklist('publicChecklist','pub')}
+else{hide('publicView');db.auth.getSession().then(({data})=>{if(data.session)showApp(data.session)})}
+</script>
+</body>
+</html>
