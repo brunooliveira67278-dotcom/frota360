@@ -387,7 +387,19 @@ function openPdfPreview(report,filename){
  const pageStyles='html,body{margin:0;padding:16px;background:#e8eef2;color:#183244;font:12px Arial,sans-serif}body{display:flex;justify-content:center}#'+report.id+'{width:1000px;max-width:100%;background:#fff;padding:24px;box-sizing:border-box}#'+report.id+' *{box-sizing:border-box}#'+report.id+' table{width:100%;border-collapse:collapse;table-layout:fixed}#'+report.id+' th,#'+report.id+' td{overflow-wrap:anywhere;vertical-align:top}#'+report.id+' img{max-width:100%;height:auto}@media print{@page{size:A4 landscape;margin:8mm}html,body{background:#fff!important;padding:0!important}body{display:block!important}#'+report.id+'{width:100%!important;max-width:none!important;margin:0!important;padding:0!important} .no-print{display:none!important}}';
  const doc='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+String(filename).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</title><style>'+pageStyles+'</style></head><body>'+report.outerHTML+'</body></html>';
  frame.srcdoc=doc;
- download.addEventListener('click',()=>{try{frame.contentWindow.focus();frame.contentWindow.print()}catch(err){message('appMsg','Não foi possível abrir a impressão: '+(err.message||err),'error')}});
+ download.textContent='⬇ Baixar PDF';
+ download.addEventListener('click',async()=>{
+  const original=download.textContent;download.disabled=true;download.textContent='Gerando PDF...';
+  try{
+   await ensurePdfLibrary();
+   const source=frame.contentDocument&&frame.contentDocument.getElementById(report.id);
+   if(!source)throw new Error('O conteúdo da pré-visualização ainda não está pronto. Feche e abra o relatório novamente.');
+   const options={margin:[8,8,8,8],filename:filename,image:{type:'jpeg',quality:0.98},html2canvas:{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,windowWidth:1000,scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'landscape',compress:true},pagebreak:{mode:['css','legacy']}};
+   await window.html2pdf().set(options).from(source).save();
+   message('appMsg','Download do PDF iniciado. Confira a pasta Downloads.','success');
+  }catch(err){message('appMsg','Não foi possível baixar o PDF: '+(err.message||err),'error')}
+  finally{download.disabled=false;download.textContent='⬇ Baixar PDF'}
+ });
  const dismiss=()=>{overlay.remove();document.removeEventListener('keydown',onKey)};
  close.addEventListener('click',dismiss);const onKey=e=>{if(e.key==='Escape')dismiss()};document.addEventListener('keydown',onKey);
  actions.append(download,close);top.append(title,actions);overlay.append(top,frame);document.body.appendChild(overlay);
