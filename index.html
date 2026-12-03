@@ -244,8 +244,11 @@ body.menu-open{overflow:hidden}
 <nav id="quickMenu" class="quick-menu hidden" aria-label="Atalhos do painel">
 <div class="quick-menu-head"><strong>MENU DO PAINEL</strong><button type="button" id="menuClose" aria-label="Fechar menu">×</button></div>
 <div class="quick-menu-links">
-<button type="button" data-jump="fleet-position">📊 <span>Posição diária e mensal</span></button>
-<button type="button" data-jump="vehicle-management">🚘 <span>Gestão de veículos</span></button>
+<button type="button" data-jump="fleet-position">📊 <span>Painel gerencial da frota</span></button>
+<button type="button" data-jump="vehicle-management" data-fleet-view="oficina">🛠️ <span>Oficina</span></button>
+<button type="button" data-jump="duration-ranking">🏆 <span>Ranking</span></button>
+<button type="button" data-jump="vehicle-management" data-fleet-view="todos">🚘 <span>Gestão de veículos</span></button>
+<button type="button" data-jump="fleet-position">📅 <span>Posição diária e mensal</span></button>
 <button type="button" data-jump="duration-ranking">⏱️ <span>Tempo de permanência</span></button>
 <button type="button" data-jump="inspection-indicators">📋 <span>Indicadores de inspeções</span></button>
 <button type="button" data-jump="nonconformities">⚠️ <span>Não conformidades</span></button>
@@ -1022,6 +1025,11 @@ document.querySelectorAll('[data-jump]').forEach(btn=>btn.addEventListener('clic
   document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab==='fleet'));
   ['fleet','history','users'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!=='fleet'));
   if(tab==='fleet')loadFleet();
+  if(btn.dataset.fleetView){
+   fleetView=btn.dataset.fleetView;
+   $('fleetSubtabs').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x.dataset.fleetView===fleetView));
+   renderVehicles();
+  }
  }
  setQuickMenu(false);
  requestAnimationFrame(()=>{const target=$(targetId);if(target)target.scrollIntoView({behavior:'smooth',block:'start'});});
