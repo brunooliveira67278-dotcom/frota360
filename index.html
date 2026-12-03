@@ -381,13 +381,14 @@ function openPdfPreview(report,filename){
  const top=document.createElement('div');top.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff;padding:12px 16px;border-radius:12px;color:#183244;';
  const title=document.createElement('strong');title.textContent='Pré-visualização — '+filename;
  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;';
- const download=document.createElement('button');download.type='button';download.textContent='⬇ Imprimir / Salvar em PDF';download.style.cssText='background:#087da5;color:#fff;border:0;border-radius:9px;padding:11px 16px;font-weight:700;cursor:pointer;';
+ const printBtn=document.createElement('button');printBtn.type='button';printBtn.textContent='🖨 Imprimir';printBtn.style.cssText='background:#e8f1f5;color:#062b49;border:0;border-radius:9px;padding:11px 16px;font-weight:700;cursor:pointer;';
+ const download=document.createElement('button');download.type='button';download.textContent='⬇ Baixar PDF';download.style.cssText='background:#087da5;color:#fff;border:0;border-radius:9px;padding:11px 16px;font-weight:700;cursor:pointer;';
  const close=document.createElement('button');close.type='button';close.textContent='Fechar';close.style.cssText='background:#e8f1f5;color:#062b49;border:0;border-radius:9px;padding:11px 16px;font-weight:700;cursor:pointer;';
  const frame=document.createElement('iframe');frame.title='Pré-visualização do relatório';frame.style.cssText='width:100%;flex:1;min-height:0;border:0;border-radius:10px;background:#fff;';
  const pageStyles='html,body{margin:0;padding:16px;background:#e8eef2;color:#183244;font:12px Arial,sans-serif}body{display:flex;justify-content:center}#'+report.id+'{width:1000px;max-width:100%;background:#fff;padding:24px;box-sizing:border-box}#'+report.id+' *{box-sizing:border-box}#'+report.id+' table{width:100%;border-collapse:collapse;table-layout:fixed}#'+report.id+' th,#'+report.id+' td{overflow-wrap:anywhere;vertical-align:top}#'+report.id+' img{max-width:100%;height:auto}@media print{@page{size:A4 landscape;margin:8mm}html,body{background:#fff!important;padding:0!important}body{display:block!important}#'+report.id+'{width:100%!important;max-width:none!important;margin:0!important;padding:0!important} .no-print{display:none!important}}';
  const doc='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+String(filename).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</title><style>'+pageStyles+'</style></head><body>'+report.outerHTML+'</body></html>';
  frame.srcdoc=doc;
- download.textContent='⬇ Baixar PDF';
+ printBtn.addEventListener('click',()=>{try{frame.contentWindow.focus();frame.contentWindow.print()}catch(err){message('appMsg','Não foi possível abrir a impressão: '+(err.message||err),'error')}});
  download.addEventListener('click',async()=>{
   const original=download.textContent;download.disabled=true;download.textContent='Gerando PDF...';
   try{
@@ -402,7 +403,7 @@ function openPdfPreview(report,filename){
  });
  const dismiss=()=>{overlay.remove();document.removeEventListener('keydown',onKey)};
  close.addEventListener('click',dismiss);const onKey=e=>{if(e.key==='Escape')dismiss()};document.addEventListener('keydown',onKey);
- actions.append(download,close);top.append(title,actions);overlay.append(top,frame);document.body.appendChild(overlay);
+ actions.append(printBtn,download,close);top.append(title,actions);overlay.append(top,frame);document.body.appendChild(overlay);
 }
 async function loadHistory(){
 const box=$('historyList'),detail=$('historyDetail');box.classList.remove('hidden');detail.classList.add('hidden');detail.innerHTML='';box.textContent='Carregando registros...';
