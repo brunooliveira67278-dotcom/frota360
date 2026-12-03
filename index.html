@@ -199,6 +199,9 @@ button.secondary{background:#e8f1f5;color:var(--navy)}button.danger{background:#
 body.menu-open{overflow:hidden}
 @media(max-width:760px){.menu-toggle{left:10px;top:10px;width:44px;height:44px}.top{padding-left:62px}.quick-menu{width:min(320px,88vw)}}
 
+/* O menu é sobreposto à página; não ocupa colunas do conteúdo administrativo */
+.admin-shell{display:block!important}
+.admin-content{width:100%;min-width:0}
 </style>
 </head>
 <body>
