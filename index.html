@@ -61,6 +61,24 @@ button.secondary{background:#e8f1f5;color:var(--navy)}button.danger{background:#
 .fleet-search{max-width:360px}.fleet-group{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:#fff}.fleet-group summary{padding:13px 15px;cursor:pointer;font-weight:700;color:var(--navy)}.fleet-group-content{padding:0 15px 12px}.fleet-table-wrap{overflow:auto}.fleet-table{width:100%;border-collapse:collapse;font-size:13px;min-width:850px}.fleet-table th,.fleet-table td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.fleet-table th{background:#f5f8fa;color:#395466}.fleet-table input,.fleet-table select{max-width:180px;padding:7px;border:1px solid #cbd9e0;border-radius:7px}.metric-grid.five{grid-template-columns:repeat(5,minmax(0,1fr))}
 .fleet-kpi{position:relative;min-height:150px;overflow:hidden;background:linear-gradient(145deg,#fff 0%,#f4f9fb 100%);padding:15px 14px 12px}.fleet-kpi:after{content:"";position:absolute;width:88px;height:88px;border-radius:50%;right:-28px;top:-30px;background:rgba(8,125,165,.07)}.fleet-kpi-icon{display:flex;width:34px;height:34px;align-items:center;justify-content:center;border-radius:10px;background:#e5f3f7;color:var(--blue);font-size:21px;font-weight:900;margin-bottom:9px;animation:fleetKpiFloat 3.2s ease-in-out infinite}.fleet-kpi-icon.fleet-kpi-image{display:flex;width:64px;height:48px;min-width:64px;min-height:48px;align-items:center;justify-content:center;border-radius:12px;background:transparent;margin-bottom:6px;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:34px;line-height:1;visibility:visible;opacity:1}.fleet-kpi-icon.fleet-kpi-image svg{display:block}.fleet-kpi-apto .fleet-kpi-icon{background:#e6f6ed;color:#16794b}.fleet-kpi-workshop .fleet-kpi-icon{background:#fff2df;color:#a15c00}.fleet-kpi-base .fleet-kpi-icon{background:#e7f3fb;color:#087da5}.fleet-kpi-alert .fleet-kpi-icon{background:#fff0ef;color:#b42318}.fleet-kpi-caption{display:block;margin-top:5px;color:#718694;font-size:11px;line-height:1.25}.fleet-kpi .counter{position:relative;z-index:1}.fleet-kpi:nth-child(2) .fleet-kpi-icon{animation-delay:.25s}.fleet-kpi:nth-child(3) .fleet-kpi-icon{animation-delay:.5s}.fleet-kpi:nth-child(4) .fleet-kpi-icon{animation-delay:.75s}.fleet-kpi:nth-child(5) .fleet-kpi-icon{animation-delay:1s}@keyframes fleetKpiFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 .metric.fleet-shortcut{cursor:pointer;transition:transform .15s,box-shadow .15s}.metric.fleet-shortcut:hover,.metric.fleet-shortcut:focus-visible{transform:translateY(-2px);box-shadow:0 0 0 2px #1683a5;outline:none}.metric.fleet-shortcut:focus-visible{outline:2px solid #1683a5;outline-offset:3px}
+/* Piloto visual interativo do painel principal — sem alterar dados ou regras */
+.wrap{max-width:1280px}
+#adminArea>.panel{border-radius:20px}
+#tab-fleet{padding-top:4px}
+#tab-fleet>.bar:first-child{padding:14px 16px;border:1px solid #dce9ee;border-radius:14px;background:linear-gradient(110deg,#f7fbfd,#edf7fa)}
+#tab-fleet>.bar:first-child>strong{font-size:18px;color:var(--navy)}
+#tab-fleet>.bar:first-child .bar{gap:8px}
+#tab-fleet>.bar:first-child select{background:#fff}
+.tabs{padding:6px;background:#edf4f7;border-radius:14px}
+.tabs button{transition:background .18s,transform .18s}
+.tabs button:hover{transform:translateY(-1px)}
+#tab-fleet .dashboard-kpis .fleet-kpi{min-height:168px;border-radius:16px;box-shadow:0 5px 18px #15384b0a;transition:transform .18s,box-shadow .18s}
+#tab-fleet .dashboard-kpis .fleet-kpi:hover{transform:translateY(-3px);box-shadow:0 9px 22px #15384b16}
+#tab-fleet .record{border:1px solid #e1ebef;border-radius:16px;padding:16px;background:#fff}
+#tab-fleet .record h3{color:var(--navy)}
+#tab-fleet .archive-tabs button{border-radius:9px}
+@media(max-width:800px){#tab-fleet>.bar:first-child{align-items:flex-start}#tab-fleet>.bar:first-child .bar{width:100%}}
+
 @media(max-width:800px){.metric-grid.five{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){#tab-fleet .vehicle-card{padding:12px 0}}.small-btn{padding:8px 11px;font-size:12px}
 @media(max-width:650px){.grid,.metric-grid{grid-template-columns:1fr}.top{padding:18px 14px}.panel{padding:16px}.login{margin:25px auto}.brand h1{font-size:19px}.vehicle-actions{grid-template-columns:1fr}}
@@ -113,12 +131,12 @@ button.secondary{background:#e8f1f5;color:var(--navy)}button.danger{background:#
 
 <div id="tab-fleet">
 <div class="bar"><strong>Painel gerencial da frota</strong><div class="bar"><label class="muted" for="dashboardPeriod">Período das inspeções</label><select id="dashboardPeriod" style="padding:10px;border:1px solid #cbd9e0;border-radius:9px"><option value="month">Mês atual e próximos</option></select><button class="secondary" id="exportFleetPdf">Exportar todas as abas em PDF</button><button class="secondary" id="refreshFleet">Atualizar painel</button></div></div>
-<div class="metric-grid five" style="margin-top:12px">
-<div class="metric"><div class="muted">Checklists recebidos</div><div class="counter" id="dashInspections">0</div></div>
-<div class="metric"><div class="muted">Placas inspecionadas</div><div class="counter" id="dashDistinct">0</div></div>
-<div class="metric"><div class="muted">Veículos sem inspeção</div><div class="counter" id="dashMissing">0</div></div>
-<div class="metric"><div class="muted">Frota inspecionada</div><div class="counter" id="dashCoverage">0%</div></div>
-<div class="metric"><div class="muted">Não conformidades</div><div class="counter" id="dashBad">0</div></div>
+<div class="metric-grid five fleet-kpi-grid dashboard-kpis" style="margin-top:14px">
+<div class="metric fleet-kpi fleet-kpi-total"><span class="fleet-kpi-icon fleet-kpi-image" aria-hidden="true">📋</span><div class="muted">Checklists recebidos</div><div class="counter" id="dashInspections">0</div><span class="fleet-kpi-caption">Registros no período selecionado</span></div>
+<div class="metric fleet-kpi fleet-kpi-apto"><span class="fleet-kpi-icon fleet-kpi-image" aria-hidden="true">🚗</span><div class="muted">Placas inspecionadas</div><div class="counter" id="dashDistinct">0</div><span class="fleet-kpi-caption">Veículos verificados</span></div>
+<div class="metric fleet-kpi fleet-kpi-base"><span class="fleet-kpi-icon fleet-kpi-image" aria-hidden="true">🔎</span><div class="muted">Veículos sem inspeção</div><div class="counter" id="dashMissing">0</div><span class="fleet-kpi-caption">Aguardando verificação</span></div>
+<div class="metric fleet-kpi fleet-kpi-workshop"><span class="fleet-kpi-icon fleet-kpi-image" aria-hidden="true">📊</span><div class="muted">Frota inspecionada</div><div class="counter" id="dashCoverage">0%</div><span class="fleet-kpi-caption">Cobertura da frota</span></div>
+<div class="metric fleet-kpi fleet-kpi-alert"><span class="fleet-kpi-icon fleet-kpi-image" aria-hidden="true">⚠️</span><div class="muted">Não conformidades</div><div class="counter" id="dashBad">0</div><span class="fleet-kpi-caption">Itens que exigem atenção</span></div>
 </div>
 <div class="grid" style="margin-top:12px">
 <div class="record"><h3>Itens com mais não conformidades</h3><div id="dashRanking" class="muted">Carregando dados...</div></div>
