@@ -249,6 +249,7 @@ body.menu-open{overflow:hidden}
 <button type="button" data-jump="vehicle-management" data-fleet-view="oficina">🛠️ <span>Oficina</span></button>
 <button type="button" data-jump="duration-ranking">🏆 <span>Ranking</span></button>
 <button type="button" data-jump="tab-history" data-tab-jump="history">📋 <span>Histórico de inspeções</span></button>
+<button type="button" data-jump="fleetSearch" data-fleet-view="todos" data-focus-search="true">🔎 <span>Buscar veículo</span></button>
 <button type="button" data-jump="vehicle-management" data-fleet-view="todos">🚘 <span>Gestão de veículos</span></button>
 </div></nav>
 <div class="admin-content">
@@ -1029,11 +1030,12 @@ document.querySelectorAll('[data-jump]').forEach(btn=>btn.addEventListener('clic
   if(btn.dataset.fleetView){
    fleetView=btn.dataset.fleetView;
    $('fleetSubtabs').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x.dataset.fleetView===fleetView));
+   if(btn.dataset.focusSearch){fleetSearch='';$('fleetSearch').value='';}
    renderVehicles();
   }
  }
  setQuickMenu(false);
- requestAnimationFrame(()=>{const target=$(targetId);if(target)target.scrollIntoView({behavior:'smooth',block:'start'});});
+ requestAnimationFrame(()=>{const target=$(targetId);if(target)target.scrollIntoView({behavior:'smooth',block:'center'});if(btn.dataset.focusSearch){$('fleetSearch').focus();}});
 }));
 
 /* INICIALIZAÇÃO */
