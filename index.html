@@ -672,7 +672,7 @@ function renderInspectionControl(){
  for(const v of vehiclesCache){const key=plateNorm(v.plate);if(key&&!fleetByPlate.has(key))fleetByPlate.set(key,v)}
  const grouped=new Map();
  for(const row of rows){const key=plateNorm(row.vehicle_label);if(!key)continue;if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(row)}
- const inspectedKeys=[...grouped.keys()],aptVehicles=[...fleetByPlate.entries()].filter(([,v])=>String(v.status||'').trim()==='Apto'),missing=aptVehicles.filter(([key])=>!grouped.has(key)).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR'));
+ const inspectedKeys=[...grouped.keys()],aptVehicles=[...fleetByPlate.entries()].filter(([,v])=>String(v.status||'').trim()==='Apto'&&!isManagementVehicle(v)),missing=aptVehicles.filter(([key])=>!grouped.has(key)).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR'));
  const periodLabel=dashboardPeriod?monthLabel(dashboardPeriod):'período selecionado';
  const content=$('inspectionControlContent'),title=$('inspectionControlTitle'),subtitle=$('inspectionControlSubtitle');
  const rowHtml=(primary,meta,right='')=>'<div class="inspection-control-row"><div><strong>'+escapeHtml(primary)+'</strong><div class="inspection-control-meta">'+escapeHtml(meta)+'</div></div>'+(right?'<span class="inspection-control-count">'+escapeHtml(right)+'</span>':'')+'</div>';
@@ -698,8 +698,7 @@ async function exportInspectionControlPdf(){
  for(const v of vehiclesCache){const key=plateNorm(v.plate);if(key&&!fleetByPlate.has(key))fleetByPlate.set(key,v)}
  const grouped=new Map();
  for(const row of rows){const key=plateNorm(row.vehicle_label);if(key){if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(row)}}
- const aptKeys=new Set(aptVehicles.map(([key])=>key)),inspectedKeys=[...grouped.keys()].filter(key=>aptKeys.has(key)).sort((a,b)=>a.localeCompare(b,'pt-BR'));
- const aptVehicles=[...fleetByPlate.entries()].filter(([,v])=>normStatus(v)==='Apto'),missing=aptVehicles.filter(([key])=>!grouped.has(key)).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR'));
+ const aptVehicles=[...fleetByPlate.entries()].filter(([,v])=>String(v.status||'').trim()==='Apto'&&!isManagementVehicle(v)),aptKeys=new Set(aptVehicles.map(([key])=>key)),inspectedKeys=[...grouped.keys()].filter(key=>aptKeys.has(key)).sort((a,b)=>a.localeCompare(b,'pt-BR')),missing=aptVehicles.filter(([key])=>!grouped.has(key)).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR'));
  const labels={checks:'Checklists recebidos',inspected:'Placas inspecionadas',missing:'Veículos sem inspeção',coverage:'Cobertura da frota'};
  const period=dashboardPeriod||'período';
  const cell=(value)=>'<td style="border:1px solid #cbd9e0;padding:7px;text-align:left;vertical-align:top">'+escapeHtml(value||'—')+'</td>';
@@ -732,7 +731,7 @@ function toggleVehicleAlerts(){
 }
 function renderInspectionDashboard(){
  populateDashboardPeriods();
- const rows=currentPeriodRows(),aptPlates=[...new Set(vehiclesCache.filter(v=>String(v.status||'').trim()==='Apto').map(v=>plateNorm(v.plate)).filter(Boolean))],inspected=[...new Set(rows.map(r=>plateNorm(r.vehicle_label)).filter(Boolean))],missing=aptPlates.filter(p=>!inspected.includes(p)),badTotal=rows.reduce((n,r)=>n+inspectionBadCount(r),0);
+ const rows=currentPeriodRows(),aptPlates=[...new Set(vehiclesCache.filter(v=>String(v.status||'').trim()==='Apto'&&!isManagementVehicle(v)).map(v=>plateNorm(v.plate)).filter(Boolean))],inspected=[...new Set(rows.map(r=>plateNorm(r.vehicle_label)).filter(Boolean))],missing=aptPlates.filter(p=>!inspected.includes(p)),badTotal=rows.reduce((n,r)=>n+inspectionBadCount(r),0);
  $('dashInspections').textContent=rows.length;$('dashDistinct').textContent=inspected.length;$('dashMissing').textContent=missing.length;$('dashCoverage').textContent=(aptPlates.length?Math.round(inspected.filter(p=>aptPlates.includes(p)).length/aptPlates.length*100):0)+'%';$('dashBad').textContent=badTotal;
  renderInspectionControl();
  const ranking={};for(const r of rows){for(const it of r.inspection_items||[])if(it.result==='Não conforme')ranking[it.item_name]=(ranking[it.item_name]||0)+1;for(const it of r.additional_issues||[])ranking[it.issue_type||'Problema adicional']=(ranking[it.issue_type||'Problema adicional']||0)+1}
