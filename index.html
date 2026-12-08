@@ -583,8 +583,10 @@ const box=$('historyList'),detail=$('historyDetail');box.classList.remove('hidde
 try{const rows=await getInspections();window.frotaHistoryRows=rows;renderInspectionDashboard();renderDailyArchive();renderMonthlyArchive();if(!rows.length){box.innerHTML='<p class="muted">Ainda não há inspeções registradas.</p>';return}box.innerHTML='';
 const search=($('historySearch')?.value||'').toLocaleLowerCase('pt-BR');
 const groups=new Map();
-for(const row of rows){const plate=String(row.vehicle_label||'Veículo não informado').trim();const key=plate.toLocaleUpperCase('pt-BR');const hay=[plate,row.team_name,row.leader].join(' ').toLocaleLowerCase('pt-BR');if(search&&!hay.includes(search))continue;if(!groups.has(key))groups.set(key,{plate,rows:[]});groups.get(key).rows.push(row)}
+for(const row of rows){const plate=String(row.vehicle_label||'Veículo não informado').trim();const key=plate.toLocaleUpperCase('pt-BR');if(!groups.has(key))groups.set(key,{plate,rows:[]});groups.get(key).rows.push(row)}
 for(const group of groups.values()){
+ const matches=!search||[group.plate,...group.rows.flatMap(row=>[row.team_name,row.leader])].join(' ').toLocaleLowerCase('pt-BR').includes(search);
+ if(!matches)continue;
  const card=document.createElement('section');card.className='record';card.style.marginBottom='12px';
  const head=document.createElement('div');head.className='bar';
  const info=document.createElement('div');const title=document.createElement('h3');title.textContent=group.plate;
