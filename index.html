@@ -629,10 +629,8 @@ const MANAGEMENT_VEHICLES={
 // Veículos agrupados em uma seção própria dentro de Todos os veículos.
 const GESTAO_FROTA={
  'TEH6G73':'Rafael',
- 'SIC1C19':'Maycon',
- 'SIC0A83':'Marlon',
+ 'SIC0A83':'Marlon Generoso',
  'SII7G60':'Emerson',
- 'TEJF81':'Ricardo',
  'TEJ6F81':'Ricardo',
  'TEH1G90':'Daniel',
  'SII7G55':'Supervisor Alamino',
@@ -647,7 +645,6 @@ function isHiddenTodosVehicle(v){const plate=plateNorm(v.plate),owner=String(man
 // Veículos dos líderes que também devem aparecer na aba Gestão.
 const LEADER_MANAGEMENT_VEHICLES={
  'TEH6G73':'Rafael',
- 'SIC1C19':'Maycon',
  'SIC0A83':'Marlon Generoso',
  'SII7G60':'Emerson',
  'TEJ6F81':'Ricardo',
@@ -848,19 +845,19 @@ function vehicleEditor(v){
  const card=document.createElement('div');card.className='vehicle-card';
  const status=normStatus(v),owner=managementOwner(v),mapped=GESTAO_FROTA[plateKey(v)]||MANAGEMENT_VEHICLES[plateKey(v)]||LEADER_MANAGEMENT_VEHICLES[plateKey(v)],baseRecord=latestBaseRecord(v),pendingWorkshop=hasOpenBaseEntry(v);
  const mappedLeader=LEADERS.includes(mapped||'');
- const groupValue=MANAGEMENT.includes(v.vehicle_group)?v.vehicle_group:(v.vehicle_group==='Gestão'?(owner||'Gestão'):(mapped?(mappedLeader?mapped:'Gestão'):(v.vehicle_group||'')));
+ const groupValue=v.vehicle_group==='Emprestado'?'Emprestado':(MANAGEMENT.includes(v.vehicle_group)?v.vehicle_group:(v.vehicle_group==='Gestão'?(owner||'Gestão'):(mapped?(mappedLeader?mapped:'Gestão'):(v.vehicle_group||''))));
  const leaderValue=v.leader_name||mapped||'';
  const statusClass=status==='Apto'?'good':status==='Não apto'?'bad':'pending';
  card.innerHTML=`
  <div class="vehicle-summary">
-  <div class="vehicle-summary-main"><h3>${escapeHtml(v.plate)}</h3><div class="muted">${escapeHtml(v.company||'Águas do Rio')} · ${escapeHtml(owner||leaderValue||'Sem líder definido')}${status==='Na oficina'?' · Oficina: '+escapeHtml(v.workshop_name||'Não informada')+' · Envio: '+escapeHtml(v.sent_to_workshop_at||'Não informado'):''}${status==='Na base'?' · '+escapeHtml(baseStayLabel(v)||'Veículo registrado na base'):''}${pendingWorkshop?' · Aguardando chamado da oficina':''}</div></div>
+  <div class="vehicle-summary-main"><h3>${escapeHtml(v.plate)}</h3><div class="muted">${escapeHtml(v.company||'Águas do Rio')} · ${escapeHtml(owner||leaderValue||'Sem líder definido')}${v.vehicle_group==='Emprestado'?' · EMPRESTADO AO LÍDER':''}${status==='Na oficina'?' · Oficina: '+escapeHtml(v.workshop_name||'Não informada')+' · Envio: '+escapeHtml(v.sent_to_workshop_at||'Não informado'):''}${status==='Na base'?' · '+escapeHtml(baseStayLabel(v)||'Veículo registrado na base'):''}${pendingWorkshop?' · Aguardando chamado da oficina':''}</div></div>
   <div class="bar"><span class="pill ${statusClass}">${pendingWorkshop?'Aguardando chamado oficina':escapeHtml(status)}</span><button class="secondary small-btn vehicle-edit-toggle" type="button" data-toggle-edit="${v.id}">Editar</button></div>
  </div>
  ${baseRecord?`<div class="muted">Líder: ${escapeHtml(baseRecord.leader_name)} · Motivo: ${escapeHtml(baseRecord.reason)}</div>`:''}
  ${(pendingWorkshop||status==='Na oficina')&&(v.maintenance_description||v.workshop_reason)?`<div class="status"><strong>${status==='Na oficina'?'Motivo / serviço da oficina:':'Serviço / chamado solicitado:'}</strong> ${escapeHtml(v.maintenance_description||v.workshop_reason)}</div>`:''}
  <div class="vehicle-edit-fields" id="edit-fields-${v.id}" hidden>
   <div class="grid">
-   <div class="field"><label>Grupo / classificação</label><select id="group-${v.id}"><option value="">Selecione</option><option value="Gestão" ${groupValue==='Gestão'||MANAGEMENT.includes(groupValue)?'selected':''}>Gestão</option>${[...LEADERS,...MANAGEMENT].map(x=>`<option value="${escapeHtml(x)}" ${groupValue===x?'selected':''}>${escapeHtml(x)}</option>`).join('')}</select></div>
+   <div class="field"><label>Grupo / classificação</label><select id="group-${v.id}"><option value="">Selecione</option><option value="Gestão" ${groupValue==='Gestão'||MANAGEMENT.includes(groupValue)?'selected':''}>Gestão</option><option value="Emprestado" ${groupValue==='Emprestado'?'selected':''}>Emprestado</option>${[...LEADERS,...MANAGEMENT].map(x=>`<option value="${escapeHtml(x)}" ${groupValue===x?'selected':''}>${escapeHtml(x)}</option>`).join('')}</select></div>
    <div class="field"><label>Líder / responsável</label><input id="leader-${v.id}" value="${escapeHtml(leaderValue)}" placeholder="Nome do líder ou responsável"></div>
    <div class="field"><label>Situação</label><select id="status-${v.id}">${['Apto','Na oficina','Não apto','Na base'].map(x=>`<option value="${x}" ${status===x?'selected':''}>${x==='Na base'?'Ficou na base':x}</option>`).join('')}</select></div>
    <div class="field"><label>Oficina</label><input id="workshop-${v.id}" value="${escapeHtml(v.workshop_name||'')}" placeholder="Nome da oficina"></div>
