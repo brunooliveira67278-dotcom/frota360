@@ -250,6 +250,7 @@ body.menu-open{overflow:hidden}
 <button type="button" data-jump="vehicle-management" data-fleet-view="oficina">🛠️ <span>Oficina</span></button>
 <button type="button" data-jump="duration-ranking">🏆 <span>Ranking</span></button>
 <button type="button" data-jump="tab-history" data-tab-jump="history">📋 <span>Histórico de inspeções</span></button>
+<button type="button" data-jump="tab-audit" data-tab-jump="audit">🔎 <span>Auditoria de não conformidades</span></button>
 <button type="button" data-jump="tab-willian" data-tab-jump="willian">👥 <span>Equipe do Willian</span></button>
 <button type="button" data-jump="tab-riorcsnt" data-tab-jump="riorcsnt">📄 <span>Líder Rafael</span></button>
 <button type="button" data-jump="fleetSearch" data-fleet-view="todos" data-focus-search="true">🔎 <span>Buscar veículo</span></button>
@@ -311,6 +312,19 @@ body.menu-open{overflow:hidden}
 
 <div id="tab-history" class="hidden" data-menu-section="history-tab"><div class="bar"><strong>Inspeções registradas</strong><button class="secondary" id="refreshHistory">Atualizar</button></div><div class="field"><label for="historySearch">Buscar por placa, equipe ou líder</label><input id="historySearch" placeholder="Digite a placa, equipe ou líder"></div>
 <div id="historyList" class="muted" style="margin-top:12px">Carregando registros...</div><div id="historyDetail" class="hidden" style="margin-top:16px"></div></div>
+
+<div id="tab-audit" class="hidden" data-menu-section="audit-tab">
+<div class="bar"><div><h3>Auditoria de não conformidades</h3><p class="muted">Compara cada checklist com a inspeção imediatamente anterior do mesmo veículo.</p></div><button class="secondary" id="refreshAudit">Atualizar auditoria</button></div>
+<div class="metric-grid four" style="margin:14px 0">
+<div class="metric"><div class="muted">Divergências identificadas</div><div class="counter" id="auditTotal">0</div></div>
+<div class="metric"><div class="muted">Veículos envolvidos</div><div class="counter" id="auditVehicles">0</div></div>
+<div class="metric"><div class="muted">Itens com reincidência</div><div class="counter" id="auditRecurring">0</div></div>
+<div class="metric"><div class="muted">Inspeções analisadas</div><div class="counter" id="auditInspections">0</div></div>
+</div>
+<div class="field"><label for="auditSearch">Buscar por placa, item, equipe ou líder</label><input id="auditSearch" type="search" placeholder="Digite para filtrar as divergências"></div>
+<div id="auditList" style="margin-top:12px"><p class="muted">Carregue a auditoria para analisar os registros.</p></div>
+<p class="muted">A divergência é um alerta para análise, não uma acusação à equipe. O problema pode ter surgido entre as duas inspeções.</p>
+</div>
 
 <div id="tab-users" class="hidden" data-menu-section="users-tab"><h3>Usuários cadastrados</h3><div id="usersList" class="muted">Carregando usuários...</div><h3 style="margin-top:20px">Cadastro e acesso</h3>
 <p class="muted">Por segurança, a criação de contas é feita pelo administrador no painel de autenticação do Supabase. Não colocamos uma chave secreta no navegador.</p>
@@ -594,6 +608,64 @@ function openPdfPreview(report,filename){
  const dismiss=()=>{overlay.remove();document.removeEventListener('keydown',onKey)};
  close.addEventListener('click',dismiss);const onKey=e=>{if(e.key==='Escape')dismiss()};document.addEventListener('keydown',onKey);
  actions.append(printBtn,download,close);top.append(title,actions);overlay.append(top,frame);document.body.appendChild(overlay);
+}
+function normalizeAuditPlate(value){return String(value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'')}
+function buildAuditFindings(rows){
+ const byPlate=new Map();
+ for(const row of rows||[]){
+  const plate=normalizeAuditPlate(row.vehicle_label);
+  if(!plate)continue;
+  if(!byPlate.has(plate))byPlate.set(plate,[]);
+  byPlate.get(plate).push(row);
+ }
+ const findings=[];
+ for(const [plate,records] of byPlate){
+  records.sort((a,b)=>new Date(a.inspection_date||0)-new Date(b.inspection_date||0));
+  for(let i=1;i<records.length;i++){
+   const previous=records[i-1],current=records[i];
+   const previousItems=new Map((previous.inspection_items||[]).map(item=>[String(item.item_name||'').trim().toLocaleLowerCase('pt-BR'),item]));
+   for(const item of current.inspection_items||[]){
+    const key=String(item.item_name||'').trim().toLocaleLowerCase('pt-BR'),before=previousItems.get(key);
+    if(before&&before.result==='Conforme'&&item.result==='Não conforme'){
+     findings.push({plate,vehicleLabel:current.vehicle_label||previous.vehicle_label||plate,itemName:item.item_name||'Item não identificado',previous,current,before,after:item});
+    }
+   }
+  }
+ }
+ findings.sort((a,b)=>new Date(b.current.inspection_date||0)-new Date(a.current.inspection_date||0));
+ return findings;
+}
+async function loadAudit(){
+ const box=$('auditList');if(!box)return;
+ box.innerHTML='<p class="muted">Analisando o histórico de inspeções...</p>';
+ try{
+  const rows=await getInspections(),findings=buildAuditFindings(rows),search=($('auditSearch')?.value||'').trim().toLocaleLowerCase('pt-BR');
+  const vehicles=new Set(findings.map(x=>x.plate)),counts=new Map();
+  for(const f of findings){const k=f.plate+'|'+String(f.itemName).toLocaleLowerCase('pt-BR');counts.set(k,(counts.get(k)||0)+1)}
+  $('auditTotal').textContent=String(findings.length);
+  $('auditVehicles').textContent=String(vehicles.size);
+  $('auditRecurring').textContent=String([...counts.values()].filter(n=>n>1).length);
+  $('auditInspections').textContent=String(rows.length);
+  const visible=findings.filter(f=>[f.plate,f.itemName,f.previous.team_name,f.previous.leader,f.current.team_name,f.current.leader].join(' ').toLocaleLowerCase('pt-BR').includes(search));
+  if(!visible.length){box.innerHTML='<div class="record"><strong>Nenhuma divergência encontrada.</strong><p class="muted">Não há mudança de Conforme para Não conforme entre inspeções consecutivas nos registros consultados.</p></div>';return}
+  box.innerHTML='';
+  for(const f of visible){
+   const card=document.createElement('section');card.className='record';card.style.marginBottom='12px';
+   const title=document.createElement('div');title.className='bar';
+   const heading=document.createElement('div');heading.innerHTML='<h3>'+escapeHtml(f.vehicleLabel)+' · '+escapeHtml(f.itemName)+'</h3><div class="muted">Divergência entre inspeções consecutivas</div>';
+   const badge=document.createElement('span');badge.className='pill bad';badge.textContent='Conforme → Não conforme';
+   title.append(heading,badge);card.append(title);
+   const compare=document.createElement('div');compare.className='grid';
+   const prev=document.createElement('div');prev.className='detail-item';prev.innerHTML='<strong>Inspeção anterior</strong><p><span class="pill good">Conforme</span></p><div class="muted">'+escapeHtml(formatInspectionDate(f.previous.inspection_date))+'</div><div>Equipe: '+escapeHtml(f.previous.team_name||'Não informada')+'</div><div>Líder: '+escapeHtml(f.previous.leader||'Não informado')+'</div><div>Observação: '+escapeHtml(f.before.observation||'Nenhuma')+'</div>';
+   const next=document.createElement('div');next.className='detail-item';next.innerHTML='<strong>Inspeção seguinte</strong><p><span class="pill bad">Não conforme</span></p><div class="muted">'+escapeHtml(formatInspectionDate(f.current.inspection_date))+'</div><div>Equipe: '+escapeHtml(f.current.team_name||'Não informada')+'</div><div>Líder: '+escapeHtml(f.current.leader||'Não informado')+'</div><div>Observação: '+escapeHtml(f.after.observation||'Nenhuma')+'</div>';
+   compare.append(prev,next);card.append(compare);
+   const elapsed=Math.max(0,Math.round((new Date(f.current.inspection_date)-new Date(f.previous.inspection_date))/86400000));
+   const foot=document.createElement('div');foot.className='muted';foot.style.marginTop='10px';foot.textContent='Intervalo entre inspeções: '+elapsed+' dia(s). Verifique as evidências e avalie se o problema surgiu nesse período.';
+   card.append(foot);
+   const detail=document.createElement('button');detail.type='button';detail.className='secondary small-btn';detail.style.marginTop='10px';detail.textContent='Ver checklist seguinte';detail.addEventListener('click',()=>showHistoryDetails(f.current.id));card.append(detail);
+   box.append(card);
+  }
+ }catch(err){box.innerHTML='<div class="status error">Não foi possível analisar os checklists: '+escapeHtml(err.message)+'</div>'}
 }
 async function loadHistory(){
 const box=$('historyList'),detail=$('historyDetail');box.classList.remove('hidden');detail.classList.add('hidden');detail.innerHTML='';box.textContent='Carregando registros...';
@@ -1103,11 +1175,13 @@ async function registerFleetTeam(e){e.preventDefault();const team_name=$('teamRe
 /* EVENTOS */
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();hide('loginMsg');const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){message('loginMsg','Não foi possível entrar: '+error.message,'error');return}await showApp(data.session)});
 $('logoutBtn').addEventListener('click',async()=>{if(fleetChannel)await db.removeChannel(fleetChannel);await db.auth.signOut();location.reload()});
-$('publicForm').addEventListener('submit',submitPublicForm);$('refreshHistory').addEventListener('click',loadHistory);$('refreshFleet').addEventListener('click',loadFleet);$('vehicleForm').addEventListener('submit',registerVehicle);
+$('publicForm').addEventListener('submit',submitPublicForm);$('refreshHistory').addEventListener('click',loadHistory);
+$('refreshAudit')?.addEventListener('click',loadAudit);
+$('auditSearch')?.addEventListener('input',()=>loadAudit());$('refreshFleet').addEventListener('click',loadFleet);$('vehicleForm').addEventListener('submit',registerVehicle);
 $('vehicleInitialStatus').addEventListener('change',()=>{const required=$('vehicleInitialStatus').value!=='Apto';$('vehicleServiceField').style.display=required?'block':'none';$('vehicleService').required=required;$('vehicleServiceLabel').textContent=$('vehicleInitialStatus').value==='Na oficina'?'Motivo / serviço da oficina *':'Serviço / chamado aguardando *';});
 $('teamRegisterForm').addEventListener('submit',registerFleetTeam);$('inspection-indicators').addEventListener('click',e=>{const card=e.target.closest('[data-inspection-view]');if(!card)return;activeInspectionView=card.dataset.inspectionView;renderInspectionControl();$('inspectionControlPanel').scrollIntoView({behavior:'smooth',block:'nearest'});});$('inspection-indicators').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-inspection-view]')){e.preventDefault();activeInspectionView=e.target.dataset.inspectionView;renderInspectionControl();$('inspectionControlPanel').scrollIntoView({behavior:'smooth',block:'nearest'});}});$('closeInspectionControl').addEventListener('click',()=>{activeInspectionView='';renderInspectionControl()});$('saveInspectionControlPdf').addEventListener('click',exportInspectionControlPdf);$('exportFleetPdf').addEventListener('click',()=>exportFleetPdf('all'));$('refreshTeams').addEventListener('click',loadTeamStatus);$('showBaseRanking').addEventListener('click',()=>showDurationRanking('base'));$('showWorkshopRanking').addEventListener('click',()=>showDurationRanking('workshop'));$('statusDurationRanking').addEventListener('click',e=>{const b=e.target.closest('[data-export-duration]');if(b)exportDurationRankingPdf(b.dataset.exportDuration)});$('fleetSearch').addEventListener('input',e=>{fleetSearch=e.target.value;renderVehicles()});$('dashboardPeriod').addEventListener('change',e=>{dashboardPeriod=e.target.value;renderInspectionDashboard()});$('fleetSummaryDay').value=localDayKey(new Date());$('fleetSummaryMonth').value=localDayKey(new Date()).slice(0,7);$('fleetSummaryDaily').addEventListener('click',()=>{fleetSummaryMode='daily';renderFleetPeriodSummary()});$('fleetSummaryMonthly').addEventListener('click',()=>{fleetSummaryMode='monthly';renderFleetPeriodSummary()});$('fleetSummaryDay').addEventListener('change',renderFleetPeriodSummary);$('fleetSummaryMonth').addEventListener('change',renderFleetPeriodSummary);$('historySearch').addEventListener('input',()=>loadHistory());$('dailyArchiveList').addEventListener('click',e=>{const b=e.target.closest('[data-day-report]');if(b)exportDailyInspectionPdf(b.dataset.dayReport)});document.querySelectorAll('[data-archive-tab]').forEach(b=>b.addEventListener('click',()=>{const tab=b.dataset.archiveTab;document.querySelectorAll('[data-archive-tab]').forEach(x=>x.classList.toggle('active',x===b));$('archiveDailyPanel').classList.toggle('hidden',tab!=='daily');$('archiveMonthlyPanel').classList.toggle('hidden',tab!=='monthly')}));$('monthlyArchiveList').addEventListener('click',e=>{const b=e.target.closest('[data-month-report]');if(b)exportMonthlyInspectionPdf(b.dataset.monthReport)});$('fleetSubtabs').addEventListener('click',e=>{const b=e.target.closest('[data-fleet-view]');if(!b)return;fleetView=b.dataset.fleetView;$('fleetSubtabs').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));renderVehicles()});
 document.querySelectorAll('[data-fleet-shortcut]').forEach(card=>{const open=async()=>{const view=card.dataset.fleetShortcut;fleetView=view;$('fleetSubtabs').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x.dataset.fleetView===view));await renderVehicles();$('vehiclesList').scrollIntoView({behavior:'smooth',block:'start'});};card.addEventListener('click',open);card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}})});$('closePhotoViewer').addEventListener('click',closePhotoViewer);$('photoViewer').addEventListener('click',e=>{if(e.target.id==='photoViewer')closePhotoViewer()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closePhotoViewer()});
-document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['fleet','history','users','willian','riorcsnt'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));if(b.dataset.tab==='history')loadHistory();if(b.dataset.tab==='fleet')loadFleet();if(b.dataset.tab==='users')loadUsers()}));
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['fleet','history','audit','users','willian','riorcsnt'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));if(b.dataset.tab==='history')loadHistory();if(b.dataset.tab==='fleet')loadFleet();if(b.dataset.tab==='users')loadUsers()}));
 
 
 /* EQUIPE DO WILLIAN — relação informada de colaboradores e placas */
@@ -1179,11 +1253,11 @@ document.querySelectorAll('[data-jump]').forEach(btn=>btn.addEventListener('clic
  const targetId=btn.dataset.jump,tab=btn.dataset.tabJump;
  if(tab){
   document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));
-  ['fleet','history','users','willian','riorcsnt'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==tab));
-  if(tab==='history')loadHistory();if(tab==='users')loadUsers();
+  ['fleet','history','audit','users','willian','riorcsnt'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==tab));
+  if(tab==='history')loadHistory();if(tab==='audit')loadAudit();if(tab==='users')loadUsers();
  }else{
   document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab==='fleet'));
-  ['fleet','history','users','willian','riorcsnt'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!=='fleet'));
+  ['fleet','history','audit','users','willian','riorcsnt'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!=='fleet'));
   if(tab==='fleet')loadFleet();
   if(btn.dataset.fleetView){
    fleetView=btn.dataset.fleetView;
