@@ -635,6 +635,31 @@ function buildAuditFindings(rows){
  findings.sort((a,b)=>new Date(b.current.inspection_date||0)-new Date(a.current.inspection_date||0));
  return findings;
 }
+async function getAuditPhotoUrls(item){
+ const paths=[...new Set(item?.photo_paths|| (item?.photo_path?[item.photo_path]:[]))].filter(Boolean),urls=[];
+ for(const path of paths){const {data,error}=await db.storage.from('frota360-fotos').createSignedUrl(path,3600);if(!error&&data?.signedUrl)urls.push(data.signedUrl)}
+ return urls;
+}
+async function openAuditPhotoComparison(finding){
+ const previousUrls=await getAuditPhotoUrls(finding.before),currentUrls=await getAuditPhotoUrls(finding.after);
+ const overlay=document.createElement('div');overlay.className='photo-viewer';overlay.style.cssText='display:flex;position:fixed;inset:0;z-index:10050;background:rgba(5,20,32,.94);overflow:auto;align-items:flex-start;justify-content:center;padding:24px;box-sizing:border-box;';
+ const panel=document.createElement('div');panel.style.cssText='width:min(1100px,100%);background:#fff;color:#183244;border-radius:14px;padding:20px;box-sizing:border-box;margin:auto;';
+ const header=document.createElement('div');header.className='bar';
+ const heading=document.createElement('div');heading.innerHTML='<h2>Comparação de fotos — '+escapeHtml(finding.vehicleLabel)+' · '+escapeHtml(finding.itemName)+'</h2><p class="muted">Inspeções do mesmo veículo, em sequência</p>';
+ const close=document.createElement('button');close.type='button';close.className='secondary';close.textContent='Fechar ✕';close.addEventListener('click',()=>overlay.remove());header.append(heading,close);panel.append(header);
+ const columns=document.createElement('div');columns.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:16px;';
+ const makeColumn=(label,row,urls)=>{
+  const col=document.createElement('section');col.className='record';
+  const title=document.createElement('h3');title.textContent=label;col.append(title);
+  const meta=document.createElement('p');meta.className='muted';meta.textContent=formatInspectionDate(row.inspection_date)+' · '+(row.team_name||'Equipe não informada');col.append(meta);
+  if(!urls.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Nenhuma foto registrada para este item nesta inspeção.';col.append(empty)}
+  for(const url of urls){const img=document.createElement('img');img.src=url;img.alt='Foto de '+finding.itemName;img.loading='lazy';img.style.cssText='display:block;width:100%;max-height:440px;object-fit:contain;background:#edf2f5;border-radius:9px;margin:10px 0;cursor:zoom-in;';img.addEventListener('click',()=>openPhotoViewer(url,'Comparação — '+finding.itemName));col.append(img)}
+  const count=document.createElement('p');count.className='muted';count.textContent=urls.length+' foto(s) disponível(is)';col.append(count);return col;
+ };
+ columns.append(makeColumn('ANTES · Conforme',finding.previous,previousUrls),makeColumn('DEPOIS · Não conforme',finding.current,currentUrls));panel.append(columns);
+ const note=document.createElement('p');note.className='muted';note.style.marginTop='14px';note.textContent='As fotos são evidências registradas nos checklists. A comparação visual deve considerar o intervalo entre as inspeções.';panel.append(note);
+ overlay.append(panel);overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove()});document.addEventListener('keydown',function onKey(e){if(e.key==='Escape'){overlay.remove();document.removeEventListener('keydown',onKey)}});document.body.append(overlay);
+}
 async function loadAudit(){
  const box=$('auditList');if(!box)return;
  box.innerHTML='<p class="muted">Analisando o histórico de inspeções...</p>';
@@ -659,6 +684,17 @@ async function loadAudit(){
    const prev=document.createElement('div');prev.className='detail-item';prev.innerHTML='<strong>Inspeção anterior</strong><p><span class="pill good">Conforme</span></p><div class="muted">'+escapeHtml(formatInspectionDate(f.previous.inspection_date))+'</div><div>Equipe: '+escapeHtml(f.previous.team_name||'Não informada')+'</div><div>Líder: '+escapeHtml(f.previous.leader||'Não informado')+'</div><div>Observação: '+escapeHtml(f.before.observation||'Nenhuma')+'</div>';
    const next=document.createElement('div');next.className='detail-item';next.innerHTML='<strong>Inspeção seguinte</strong><p><span class="pill bad">Não conforme</span></p><div class="muted">'+escapeHtml(formatInspectionDate(f.current.inspection_date))+'</div><div>Equipe: '+escapeHtml(f.current.team_name||'Não informada')+'</div><div>Líder: '+escapeHtml(f.current.leader||'Não informado')+'</div><div>Observação: '+escapeHtml(f.after.observation||'Nenhuma')+'</div>';
    compare.append(prev,next);card.append(compare);
+   const photoActions=document.createElement('div');photoActions.style.cssText='display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center;';
+   const photoSummary=document.createElement('span');photoSummary.className='muted';photoSummary.textContent='Verificando fotos registradas...';photoActions.append(photoSummary);card.append(photoActions);
+   const [previousPhotoUrls,currentPhotoUrls]=await Promise.all([getAuditPhotoUrls(f.before),getAuditPhotoUrls(f.after)]);
+   const totalPhotos=previousPhotoUrls.length+currentPhotoUrls.length;
+   photoSummary.textContent='Fotos: inspeção anterior '+previousPhotoUrls.length+' · inspeção seguinte '+currentPhotoUrls.length;
+   if(totalPhotos){
+    const comparePhotos=document.createElement('button');comparePhotos.type='button';comparePhotos.className='secondary';comparePhotos.textContent='Comparar fotos lado a lado';comparePhotos.addEventListener('click',()=>openAuditPhotoComparison(f));photoActions.append(comparePhotos);
+    const thumbs=document.createElement('div');thumbs.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;width:100%;margin-top:8px;';
+    for(const [label,urls] of [['Anterior',previousPhotoUrls],['Seguinte',currentPhotoUrls]])for(const url of urls){const wrap=document.createElement('div');const caption=document.createElement('div');caption.className='muted';caption.textContent=label;const img=document.createElement('img');img.src=url;img.alt='Foto '+label+' — '+f.itemName;img.loading='lazy';img.style.cssText='width:100%;height:110px;object-fit:cover;border-radius:8px;cursor:zoom-in;';img.addEventListener('click',()=>openPhotoViewer(url,'Foto '+label+' — '+f.itemName));wrap.append(caption,img);thumbs.append(wrap)}
+    card.append(thumbs);
+   }else{photoSummary.textContent='Nenhuma foto foi registrada para este item nas duas inspeções.'}
    const elapsed=Math.max(0,Math.round((new Date(f.current.inspection_date)-new Date(f.previous.inspection_date))/86400000));
    const foot=document.createElement('div');foot.className='muted';foot.style.marginTop='10px';foot.textContent='Intervalo entre inspeções: '+elapsed+' dia(s). Verifique as evidências e avalie se o problema surgiu nesse período.';
    card.append(foot);
