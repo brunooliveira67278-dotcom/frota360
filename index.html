@@ -250,6 +250,7 @@ body.menu-open{overflow:hidden}
 <button type="button" data-jump="vehicle-management" data-fleet-view="oficina">🛠️ <span>Oficina</span></button>
 <button type="button" data-jump="duration-ranking">🏆 <span>Ranking</span></button>
 <button type="button" data-jump="tab-history" data-tab-jump="history">📋 <span>Histórico de inspeções</span></button>
+<button type="button" data-jump="tab-willian" data-tab-jump="willian">👥 <span>Equipe do Willian</span></button>
 <button type="button" data-jump="fleetSearch" data-fleet-view="todos" data-focus-search="true">🔎 <span>Buscar veículo</span></button>
 <button type="button" data-jump="vehicle-management" data-fleet-view="todos">🚘 <span>Gestão de veículos</span></button>
 </div></nav>
@@ -313,6 +314,13 @@ body.menu-open{overflow:hidden}
 <div id="tab-users" class="hidden" data-menu-section="users-tab"><h3>Usuários cadastrados</h3><div id="usersList" class="muted">Carregando usuários...</div><h3 style="margin-top:20px">Cadastro e acesso</h3>
 <p class="muted">Por segurança, a criação de contas é feita pelo administrador no painel de autenticação do Supabase. Não colocamos uma chave secreta no navegador.</p>
 <ol class="muted"><li>No Supabase, abra Authentication → Users.</li><li>Clique em Add user e informe e-mail e senha.</li><li>O perfil será criado automaticamente com a função padrão.</li><li>Para promover alguém a administrador, isso deverá ser feito por procedimento seguro no banco.</li></ol></div>
+
+<div id="tab-willian" class="hidden" data-menu-section="willian-tab">
+ <div class="bar"><div><h3>Equipe do Willian</h3><p class="muted">Colaboradores vinculados às placas informadas pelo líder Willian.</p></div><span class="pill">13 registros</span></div>
+ <div class="field"><label for="willianTeamSearch">Buscar colaborador ou placa</label><input id="willianTeamSearch" type="search" placeholder="Digite um nome ou placa"></div>
+ <div class="fleet-table-wrap"><table class="fleet-table" style="min-width:520px"><thead><tr><th>Nº</th><th>Colaboradores</th><th>Placa</th></tr></thead><tbody id="willianTeamRows"></tbody></table></div>
+ <p class="muted" id="willianTeamCount" style="margin-top:10px">13 registros cadastrados.</p>
+</div>
 </div>
 </div>
 </div></div>
@@ -1095,8 +1103,34 @@ $('publicForm').addEventListener('submit',submitPublicForm);$('refreshHistory').
 $('vehicleInitialStatus').addEventListener('change',()=>{const required=$('vehicleInitialStatus').value!=='Apto';$('vehicleServiceField').style.display=required?'block':'none';$('vehicleService').required=required;$('vehicleServiceLabel').textContent=$('vehicleInitialStatus').value==='Na oficina'?'Motivo / serviço da oficina *':'Serviço / chamado aguardando *';});
 $('teamRegisterForm').addEventListener('submit',registerFleetTeam);$('inspection-indicators').addEventListener('click',e=>{const card=e.target.closest('[data-inspection-view]');if(!card)return;activeInspectionView=card.dataset.inspectionView;renderInspectionControl();$('inspectionControlPanel').scrollIntoView({behavior:'smooth',block:'nearest'});});$('inspection-indicators').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-inspection-view]')){e.preventDefault();activeInspectionView=e.target.dataset.inspectionView;renderInspectionControl();$('inspectionControlPanel').scrollIntoView({behavior:'smooth',block:'nearest'});}});$('closeInspectionControl').addEventListener('click',()=>{activeInspectionView='';renderInspectionControl()});$('saveInspectionControlPdf').addEventListener('click',exportInspectionControlPdf);$('exportFleetPdf').addEventListener('click',()=>exportFleetPdf('all'));$('refreshTeams').addEventListener('click',loadTeamStatus);$('showBaseRanking').addEventListener('click',()=>showDurationRanking('base'));$('showWorkshopRanking').addEventListener('click',()=>showDurationRanking('workshop'));$('statusDurationRanking').addEventListener('click',e=>{const b=e.target.closest('[data-export-duration]');if(b)exportDurationRankingPdf(b.dataset.exportDuration)});$('fleetSearch').addEventListener('input',e=>{fleetSearch=e.target.value;renderVehicles()});$('dashboardPeriod').addEventListener('change',e=>{dashboardPeriod=e.target.value;renderInspectionDashboard()});$('fleetSummaryDay').value=localDayKey(new Date());$('fleetSummaryMonth').value=localDayKey(new Date()).slice(0,7);$('fleetSummaryDaily').addEventListener('click',()=>{fleetSummaryMode='daily';renderFleetPeriodSummary()});$('fleetSummaryMonthly').addEventListener('click',()=>{fleetSummaryMode='monthly';renderFleetPeriodSummary()});$('fleetSummaryDay').addEventListener('change',renderFleetPeriodSummary);$('fleetSummaryMonth').addEventListener('change',renderFleetPeriodSummary);$('historySearch').addEventListener('input',()=>loadHistory());$('dailyArchiveList').addEventListener('click',e=>{const b=e.target.closest('[data-day-report]');if(b)exportDailyInspectionPdf(b.dataset.dayReport)});document.querySelectorAll('[data-archive-tab]').forEach(b=>b.addEventListener('click',()=>{const tab=b.dataset.archiveTab;document.querySelectorAll('[data-archive-tab]').forEach(x=>x.classList.toggle('active',x===b));$('archiveDailyPanel').classList.toggle('hidden',tab!=='daily');$('archiveMonthlyPanel').classList.toggle('hidden',tab!=='monthly')}));$('monthlyArchiveList').addEventListener('click',e=>{const b=e.target.closest('[data-month-report]');if(b)exportMonthlyInspectionPdf(b.dataset.monthReport)});$('fleetSubtabs').addEventListener('click',e=>{const b=e.target.closest('[data-fleet-view]');if(!b)return;fleetView=b.dataset.fleetView;$('fleetSubtabs').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));renderVehicles()});
 document.querySelectorAll('[data-fleet-shortcut]').forEach(card=>{const open=async()=>{const view=card.dataset.fleetShortcut;fleetView=view;$('fleetSubtabs').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x.dataset.fleetView===view));await renderVehicles();$('vehiclesList').scrollIntoView({behavior:'smooth',block:'start'});};card.addEventListener('click',open);card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}})});$('closePhotoViewer').addEventListener('click',closePhotoViewer);$('photoViewer').addEventListener('click',e=>{if(e.target.id==='photoViewer')closePhotoViewer()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closePhotoViewer()});
-document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['fleet','history','users'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));if(b.dataset.tab==='history')loadHistory();if(b.dataset.tab==='fleet')loadFleet();if(b.dataset.tab==='users')loadUsers()}));
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['fleet','history','users','willian'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));if(b.dataset.tab==='history')loadHistory();if(b.dataset.tab==='fleet')loadFleet();if(b.dataset.tab==='users')loadUsers()}));
 
+
+/* EQUIPE DO WILLIAN — relação informada de colaboradores e placas */
+const willianTeam = [
+ {number:'014',collaborators:'Cassiane x Gabriel',plate:'SES6J95'},
+ {number:'015',collaborators:'Luan x Julia',plate:'SHB1F89'},
+ {number:'016',collaborators:'Jaheber x Guilherme',plate:'RUV2C13'},
+ {number:'017',collaborators:'Jackson x Thiago',plate:''},
+ {number:'018',collaborators:'Cristiano x Rafael',plate:'SIX0A91'},
+ {number:'019',collaborators:'Não informado',plate:'RTK5I30'},
+ {number:'020',collaborators:'Não informado',plate:'RTN9G82'},
+ {number:'021',collaborators:'Não informado',plate:'RUE4F58'},
+ {number:'022',collaborators:'Juan x Ricardo',plate:'SIU2B60'},
+ {number:'023',collaborators:'Bruno x Renato',plate:'RUE4F62'},
+ {number:'024',collaborators:'Marcos x Marcos',plate:'RUE4F55'},
+ {number:'025',collaborators:'Nathan x Kassia',plate:'RTK5I05'},
+ {number:'026',collaborators:'Lucas x Douglas',plate:'RUC6F77'}
+];
+function renderWillianTeam(){
+ const body=$('willianTeamRows');if(!body)return;
+ const term=String($('willianTeamSearch')?.value||'').trim().toLocaleLowerCase('pt-BR');
+ const filtered=willianTeam.filter(row=>(row.number+' '+row.collaborators+' '+row.plate).toLocaleLowerCase('pt-BR').includes(term));
+ body.innerHTML=filtered.map(row=>'<tr><td><strong>'+escapeHtml(row.number)+'</strong></td><td>'+escapeHtml(row.collaborators)+'</td><td><strong>'+escapeHtml(row.plate||'A definir')+'</strong></td></tr>').join('');
+ $('willianTeamCount').textContent=filtered.length+' de '+willianTeam.length+' registros exibidos.';
+}
+$('willianTeamSearch').addEventListener('input',renderWillianTeam);
+renderWillianTeam();
 
 /* MENU LATERAL OCULTO: abre nos três traços e navega diretamente aos tópicos */
 function setQuickMenu(open){
@@ -1113,11 +1147,11 @@ document.querySelectorAll('[data-jump]').forEach(btn=>btn.addEventListener('clic
  const targetId=btn.dataset.jump,tab=btn.dataset.tabJump;
  if(tab){
   document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));
-  ['fleet','history','users'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==tab));
+  ['fleet','history','users','willian'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==tab));
   if(tab==='history')loadHistory();if(tab==='users')loadUsers();
  }else{
   document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab==='fleet'));
-  ['fleet','history','users'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!=='fleet'));
+  ['fleet','history','users','willian'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!=='fleet'));
   if(tab==='fleet')loadFleet();
   if(btn.dataset.fleetView){
    fleetView=btn.dataset.fleetView;
