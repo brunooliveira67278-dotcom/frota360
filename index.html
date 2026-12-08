@@ -672,7 +672,7 @@ function renderInspectionControl(){
  for(const v of vehiclesCache){const key=plateNorm(v.plate);if(key&&!fleetByPlate.has(key))fleetByPlate.set(key,v)}
  const grouped=new Map();
  for(const row of rows){const key=plateNorm(row.vehicle_label);if(!key)continue;if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(row)}
- const inspectedKeys=[...grouped.keys()],missing=[...fleetByPlate.entries()].filter(([key])=>!grouped.has(key)).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR'));
+ const inspectedKeys=[...grouped.keys()],aptVehicles=[...fleetByPlate.entries()].filter(([,v])=>normStatus(v)==='Apto'),missing=aptVehicles.filter(([key])=>!grouped.has(key)).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR'));
  const periodLabel=dashboardPeriod?monthLabel(dashboardPeriod):'período selecionado';
  const content=$('inspectionControlContent'),title=$('inspectionControlTitle'),subtitle=$('inspectionControlSubtitle');
  const rowHtml=(primary,meta,right='')=>'<div class="inspection-control-row"><div><strong>'+escapeHtml(primary)+'</strong><div class="inspection-control-meta">'+escapeHtml(meta)+'</div></div>'+(right?'<span class="inspection-control-count">'+escapeHtml(right)+'</span>':'')+'</div>';
@@ -686,9 +686,9 @@ function renderInspectionControl(){
   title.textContent='Veículos sem inspeção';subtitle.textContent=missing.length+' veículo(s) da frota sem checklist em '+periodLabel+'.';
   content.innerHTML=missing.length?missing.map(([key,v])=>rowHtml(v.plate||key,(v.leader_name||managementOwner(v)||'Responsável não informado')+' · '+(normStatus(v)||'Situação não informada'))).join(''):'<p class="status success">Todos os veículos cadastrados possuem inspeção neste período.</p>';
  }else{
-  const checkedInFleet=inspectedKeys.filter(key=>fleetByPlate.has(key)).length;
+  const aptKeys=new Set(aptVehicles.map(([key])=>key)),checkedInFleet=inspectedKeys.filter(key=>aptKeys.has(key)).length;
   title.textContent='Cobertura da frota';subtitle.textContent=checkedInFleet+' de '+fleetByPlate.size+' veículos cadastrados inspecionados em '+periodLabel+'.';
-  content.innerHTML='<h4>Inspecionados ('+checkedInFleet+')</h4>'+(checkedInFleet?inspectedKeys.filter(key=>fleetByPlate.has(key)).sort((a,b)=>a.localeCompare(b,'pt-BR')).map(key=>{const v=fleetByPlate.get(key),list=grouped.get(key);return rowHtml(v.plate||key,(v.leader_name||managementOwner(v)||'Responsável não informado')+' · '+list.length+' checklist(s)')}).join(''):'<p class="muted">Nenhum veículo da frota foi inspecionado.</p>')+'<h4 style="margin-top:18px">Pendentes ('+missing.length+')</h4>'+(missing.length?missing.map(([key,v])=>rowHtml(v.plate||key,v.leader_name||managementOwner(v)||'Responsável não informado')).join(''):'<p class="muted">Nenhum veículo pendente.</p>');
+  content.innerHTML='<h4>Inspecionados ('+checkedInFleet+')</h4>'+(checkedInFleet?inspectedKeys.filter(key=>aptKeys.has(key)).sort((a,b)=>a.localeCompare(b,'pt-BR')).map(key=>{const v=fleetByPlate.get(key),list=grouped.get(key);return rowHtml(v.plate||key,(v.leader_name||managementOwner(v)||'Responsável não informado')+' · '+list.length+' checklist(s)')}).join(''):'<p class="muted">Nenhum veículo da frota foi inspecionado.</p>')+'<h4 style="margin-top:18px">Pendentes ('+missing.length+')</h4>'+(missing.length?missing.map(([key,v])=>rowHtml(v.plate||key,v.leader_name||managementOwner(v)||'Responsável não informado')).join(''):'<p class="muted">Nenhum veículo pendente.</p>');
  }
  panel.classList.remove('hidden');
 }
@@ -698,8 +698,8 @@ async function exportInspectionControlPdf(){
  for(const v of vehiclesCache){const key=plateNorm(v.plate);if(key&&!fleetByPlate.has(key))fleetByPlate.set(key,v)}
  const grouped=new Map();
  for(const row of rows){const key=plateNorm(row.vehicle_label);if(key){if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(row)}}
- const inspectedKeys=[...grouped.keys()].filter(key=>fleetByPlate.has(key)).sort((a,b)=>a.localeCompare(b,'pt-BR'));
- const missing=[...fleetByPlate.entries()].filter(([key])=>!grouped.has(key)).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR'));
+ const aptKeys=new Set(aptVehicles.map(([key])=>key)),inspectedKeys=[...grouped.keys()].filter(key=>aptKeys.has(key)).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ const aptVehicles=[...fleetByPlate.entries()].filter(([,v])=>normStatus(v)==='Apto'),missing=aptVehicles.filter(([key])=>!grouped.has(key)).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR'));
  const labels={checks:'Checklists recebidos',inspected:'Placas inspecionadas',missing:'Veículos sem inspeção',coverage:'Cobertura da frota'};
  const period=dashboardPeriod||'período';
  const cell=(value)=>'<td style="border:1px solid #cbd9e0;padding:7px;text-align:left;vertical-align:top">'+escapeHtml(value||'—')+'</td>';
@@ -732,8 +732,8 @@ function toggleVehicleAlerts(){
 }
 function renderInspectionDashboard(){
  populateDashboardPeriods();
- const rows=currentPeriodRows(),fleetPlates=[...new Set(vehiclesCache.map(v=>plateNorm(v.plate)).filter(Boolean))],inspected=[...new Set(rows.map(r=>plateNorm(r.vehicle_label)).filter(Boolean))],missing=fleetPlates.filter(p=>!inspected.includes(p)),badTotal=rows.reduce((n,r)=>n+inspectionBadCount(r),0);
- $('dashInspections').textContent=rows.length;$('dashDistinct').textContent=inspected.length;$('dashMissing').textContent=missing.length;$('dashCoverage').textContent=(fleetPlates.length?Math.round(inspected.filter(p=>fleetPlates.includes(p)).length/fleetPlates.length*100):0)+'%';$('dashBad').textContent=badTotal;
+ const rows=currentPeriodRows(),aptPlates=[...new Set(vehiclesCache.filter(v=>normStatus(v)==='Apto').map(v=>plateNorm(v.plate)).filter(Boolean))],inspected=[...new Set(rows.map(r=>plateNorm(r.vehicle_label)).filter(Boolean))],missing=aptPlates.filter(p=>!inspected.includes(p)),badTotal=rows.reduce((n,r)=>n+inspectionBadCount(r),0);
+ $('dashInspections').textContent=rows.length;$('dashDistinct').textContent=inspected.length;$('dashMissing').textContent=missing.length;$('dashCoverage').textContent=(aptPlates.length?Math.round(inspected.filter(p=>aptPlates.includes(p)).length/aptPlates.length*100):0)+'%';$('dashBad').textContent=badTotal;
  renderInspectionControl();
  const ranking={};for(const r of rows){for(const it of r.inspection_items||[])if(it.result==='Não conforme')ranking[it.item_name]=(ranking[it.item_name]||0)+1;for(const it of r.additional_issues||[])ranking[it.issue_type||'Problema adicional']=(ranking[it.issue_type||'Problema adicional']||0)+1}
  const rank=Object.entries(ranking).sort((a,b)=>b[1]-a[1]).slice(0,7);$('dashRanking').innerHTML=rank.length?rank.map(([name,n])=>`<div class="chart-row"><span>${escapeHtml(name)}</span><div class="chart-track"><div class="chart-fill oficina" style="width:${Math.max(4,n/Math.max(...rank.map(x=>x[1]))*100)}%"></div></div><strong>${n}</strong></div>`).join(''):'<span class="muted">Nenhuma não conformidade no período.</span>';
