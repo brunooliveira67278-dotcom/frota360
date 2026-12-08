@@ -462,6 +462,20 @@ const row=(window.frotaHistoryRows||[]).find(r=>r.id===inspectionId);if(!row)ret
 detail.innerHTML=`<div class="detail-head"><div><h2>${escapeHtml(row.vehicle_label||'Veículo não informado')}</h2><div class="muted">${escapeHtml(row.team_name||'Equipe não informada')} · ${escapeHtml(formatInspectionDate(row.inspection_date))}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="secondary" id="exportInspectionPdf">Visualizar PDF</button><button class="secondary" id="backHistory">Voltar à lista</button></div></div><div id="historyDetailContent"></div>`;
 $('historyList').classList.add('hidden');$('backHistory').addEventListener('click',()=>{detail.classList.add('hidden');$('historyList').classList.remove('hidden');detail.innerHTML=''});$('exportInspectionPdf').addEventListener('click',()=>exportInspectionPdf(row));
 $('historyDetailContent').appendChild(await renderInspectionRecord(row))}
+async function exportVehicleInspectionsPdf(plate,rows){
+ const report=document.createElement('div');report.style.cssText='position:relative;width:1000px;max-width:none;padding:24px;background:#fff;color:#183244;font:12px Arial;box-sizing:border-box;';
+ const totalBad=rows.reduce((n,row)=>n+(row.inspection_items||[]).filter(x=>x.result==='Não conforme').length+(row.additional_issues||[]).length,0);
+ report.innerHTML='<h1 style="color:#062b49">ÁGUAS DO RIO — FROTA 360</h1><h2>Histórico individual de inspeções — '+escapeHtml(plate)+'</h2><p><strong>Total de inspeções:</strong> '+rows.length+' · <strong>Não conformidades registradas:</strong> '+totalBad+'</p><hr>';
+ for(let index=0;index<rows.length;index++){
+  const row=rows[index];const section=document.createElement('section');section.style.cssText='border:1px solid #cbd9e0;border-radius:8px;padding:14px;margin:14px 0;break-inside:avoid;';
+  const h=document.createElement('h2');h.textContent='Inspeção '+(index+1)+' — '+formatInspectionDate(row.inspection_date);section.append(h);
+  const meta=document.createElement('p');meta.textContent='Equipe: '+(row.team_name||'—')+' · Líder: '+(row.leader||'—')+' · Colaboradores: '+[row.collaborator_1,row.collaborator_2].filter(Boolean).join(' / ');section.append(meta);
+  for(const item of row.inspection_items||[]){const block=document.createElement('div');block.style.cssText='border-top:1px solid #dce6eb;padding:8px 0;break-inside:avoid;';const heading=document.createElement('strong');heading.textContent=(item.item_name||'Item')+' — '+(item.result||'Sem resultado');block.append(heading);if(item.observation){const p=document.createElement('p');p.textContent='Observação: '+item.observation;block.append(p)}for(const path of item.photo_paths||(item.photo_path?[item.photo_path]:[])){const {data,error}=await db.storage.from('frota360-fotos').createSignedUrl(path,3600);if(!error&&data?.signedUrl){const img=document.createElement('img');img.src=data.signedUrl;img.alt='Foto '+(item.item_name||'');img.style.cssText='max-width:240px;max-height:190px;object-fit:contain;margin:6px;border:1px solid #dce6eb;';block.append(img)}}section.append(block)}
+  if((row.additional_issues||[]).length){const h3=document.createElement('h3');h3.textContent='Problemas adicionais';section.append(h3);for(const issue of row.additional_issues){const p=document.createElement('p');p.textContent=(issue.issue_type||'Problema adicional')+': '+(issue.description||'Sem descrição');section.append(p);if(issue.photo_path){const {data,error}=await db.storage.from('frota360-fotos').createSignedUrl(issue.photo_path,3600);if(!error&&data?.signedUrl){const img=document.createElement('img');img.src=data.signedUrl;img.alt='Foto do problema adicional';img.style.cssText='max-width:240px;max-height:190px;object-fit:contain;margin:6px;border:1px solid #dce6eb;';section.append(img)}}}}
+  report.append(section)
+ }
+ document.body.appendChild(report);try{await downloadPdfReport(report,'historico_inspecoes_'+String(plate||'veiculo').replace(/[^a-z0-9_-]/gi,'_')+'.pdf');message('appMsg','PDF individual do veículo preparado.','success')}catch(err){message('appMsg','Não foi possível preparar o PDF: '+(err.message||err),'error')}finally{report.remove()}
+}
 async function exportInspectionPdf(row){
  const report=document.createElement('div');report.style.cssText='position:relative;width:1000px;max-width:none;padding:24px;background:#fff;color:#183244;font:12px Arial;box-sizing:border-box;';
  const bad=(row.inspection_items||[]).filter(x=>x.result==='Não conforme').length+(row.additional_issues||[]).length;
@@ -567,9 +581,21 @@ function openPdfPreview(report,filename){
 async function loadHistory(){
 const box=$('historyList'),detail=$('historyDetail');box.classList.remove('hidden');detail.classList.add('hidden');detail.innerHTML='';box.textContent='Carregando registros...';
 try{const rows=await getInspections();window.frotaHistoryRows=rows;renderInspectionDashboard();renderDailyArchive();renderMonthlyArchive();if(!rows.length){box.innerHTML='<p class="muted">Ainda não há inspeções registradas.</p>';return}box.innerHTML='';
-for(const r of rows){const search=($('historySearch')?.value||'').toLocaleLowerCase('pt-BR');const hay=[r.vehicle_label,r.team_name,r.leader].join(' ').toLocaleLowerCase('pt-BR');if(search&&!hay.includes(search))continue;const line=document.createElement('div');line.className='history-row';const info=document.createElement('div'),plate=document.createElement('button');plate.type='button';plate.className='plate-link';plate.textContent=r.vehicle_label||'Veículo não informado';plate.addEventListener('click',()=>showHistoryDetails(r.id));
-const meta=document.createElement('div');meta.className='history-meta';meta.textContent=(r.team_name||'Equipe não informada')+' · '+formatInspectionDate(r.inspection_date);const bad=(r.inspection_items||[]).filter(x=>x.result==='Não conforme').length+(r.additional_issues||[]).length;info.append(plate,meta);
-const status=document.createElement('span');status.className='pill '+(bad?'bad':'good');status.textContent=bad?bad+' não conformidade(s)':'Concluída';line.append(info,status);box.appendChild(line)}
+const search=($('historySearch')?.value||'').toLocaleLowerCase('pt-BR');
+const groups=new Map();
+for(const row of rows){const plate=String(row.vehicle_label||'Veículo não informado').trim();const key=plate.toLocaleUpperCase('pt-BR');const hay=[plate,row.team_name,row.leader].join(' ').toLocaleLowerCase('pt-BR');if(search&&!hay.includes(search))continue;if(!groups.has(key))groups.set(key,{plate,rows:[]});groups.get(key).rows.push(row)}
+for(const group of groups.values()){
+ const card=document.createElement('section');card.className='record';card.style.marginBottom='12px';
+ const head=document.createElement('div');head.className='bar';
+ const info=document.createElement('div');const title=document.createElement('h3');title.textContent=group.plate;
+ const meta=document.createElement('div');meta.className='history-meta';meta.textContent=group.rows.length+' inspeção(ões) registrada(s) · última: '+formatInspectionDate(group.rows[0].inspection_date);info.append(title,meta);
+ const exportBtn=document.createElement('button');exportBtn.type='button';exportBtn.className='secondary';exportBtn.textContent='Exportar PDF do veículo';exportBtn.addEventListener('click',()=>exportVehicleInspectionsPdf(group.plate,group.rows));
+ head.append(info,exportBtn);card.append(head);
+ const details=document.createElement('details');details.style.marginTop='10px';const summary=document.createElement('summary');summary.textContent='Ver inspeções deste veículo';details.append(summary);
+ for(const row of group.rows){const line=document.createElement('div');line.className='history-row';const rowInfo=document.createElement('div');const dateBtn=document.createElement('button');dateBtn.type='button';dateBtn.className='plate-link';dateBtn.style.fontSize='14px';dateBtn.textContent=formatInspectionDate(row.inspection_date);dateBtn.addEventListener('click',()=>showHistoryDetails(row.id));const rowMeta=document.createElement('div');rowMeta.className='history-meta';rowMeta.textContent=(row.team_name||'Equipe não informada')+' · Líder: '+(row.leader||'Não informado');rowInfo.append(dateBtn,rowMeta);const bad=(row.inspection_items||[]).filter(x=>x.result==='Não conforme').length+(row.additional_issues||[]).length;const status=document.createElement('span');status.className='pill '+(bad?'bad':'good');status.textContent=bad?bad+' não conformidade(s)':'Concluída';line.append(rowInfo,status);details.append(line)}
+ card.append(details);box.append(card)
+}
+if(!groups.size)box.innerHTML='<p class="muted">Nenhuma inspeção encontrada para essa busca.</p>';
 }catch(err){box.innerHTML='<div class="status error">Erro ao consultar: '+escapeHtml(err.message)+'</div>'}
 }
 
