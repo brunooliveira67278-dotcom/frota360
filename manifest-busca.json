@@ -1,0 +1,18 @@
+{
+  "name": "Frota 360 · Busca de veículos",
+  "short_name": "Frota 360",
+  "description": "Consulta de veículos da frota pela placa.",
+  "start_url": "/buscar-veiculo.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f2f6f8",
+  "theme_color": "#062b49",
+  "icons": [
+    {
+      "src": "/icon-busca.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
