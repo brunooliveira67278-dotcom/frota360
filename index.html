@@ -204,6 +204,13 @@ body.menu-open{overflow:hidden}
 .admin-shell{display:block!important}
 .admin-content{width:100%;min-width:0}
 
+
+.vehicle-search-widget{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 18px;padding:18px 20px;border:1px solid #cfe3ea;border-radius:17px;background:linear-gradient(110deg,#f5fbfd,#eaf5f8);text-decoration:none;color:#062b49;box-shadow:0 5px 18px #12384b0a;transition:transform .18s,box-shadow .18s}
+.vehicle-search-widget:hover{transform:translateY(-2px);box-shadow:0 9px 22px #12384b16}
+.vehicle-search-widget .widget-icon{display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;border-radius:14px;background:#dceff4;color:#087da5;font-size:25px}
+.vehicle-search-widget .widget-copy{flex:1;min-width:0}.vehicle-search-widget strong{display:block;font-size:16px}.vehicle-search-widget small{display:block;margin-top:4px;color:#627786;font-size:12px}
+.vehicle-search-widget .widget-action{padding:10px 14px;border-radius:10px;background:#087da5;color:#fff;font-size:13px;font-weight:700;white-space:nowrap}
+@media(max-width:520px){.vehicle-search-widget{padding:14px;gap:10px}.vehicle-search-widget .widget-action{font-size:12px;padding:9px}.vehicle-search-widget .widget-icon{width:42px;height:42px;flex-basis:42px}}
 </style>
 </head>
 <body>
@@ -238,6 +245,11 @@ body.menu-open{overflow:hidden}
 
 <section id="appView" class="hidden">
 <div class="panel"><div class="bar"><div><h2 id="welcome">Bem-vindo</h2><div class="muted" id="roleText">Acesso administrativo</div></div><button class="secondary" id="logoutBtn">Sair</button></div><div id="appMsg" class="status hidden"></div></div>
+<a class="vehicle-search-widget" href="buscar-veiculo.html" aria-label="Abrir busca de veículos">
+ <span class="widget-icon" aria-hidden="true">🔎</span>
+ <span class="widget-copy"><strong>Buscar veículo pela placa</strong><small>Abra a consulta rápida em uma tela própria, também disponível no celular.</small></span>
+ <span class="widget-action">Consultar →</span>
+</a>
 <div id="adminArea" class="hidden"><div class="panel">
 <h2>Painel administrativo</h2><div class="muted">Acompanhamento da frota, histórico de inspeções e gestão de usuários.</div>
 <div class="admin-shell">
@@ -253,7 +265,7 @@ body.menu-open{overflow:hidden}
 <button type="button" data-jump="tab-audit" data-tab-jump="audit">🔎 <span>Auditoria de não conformidades</span></button>
 <button type="button" data-jump="tab-willian" data-tab-jump="willian">👥 <span>Equipe do Willian</span></button>
 <button type="button" data-jump="tab-riorcsnt" data-tab-jump="riorcsnt">📄 <span>Líder Rafael</span></button>
-<button type="button" data-jump="fleetSearch" data-fleet-view="todos" data-focus-search="true">🔎 <span>Buscar veículo</span></button>
+<button type="button" onclick="location.href='buscar-veiculo.html'">🔎 <span>Busca de veículos</span></button>
 <button type="button" data-jump="vehicle-management" data-fleet-view="todos">🚘 <span>Gestão de veículos</span></button>
 </div></nav>
 <div class="admin-content">
