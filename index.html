@@ -6,6 +6,8 @@
 <title>AGUAS DO RIO - RECUPERAÇÃO DE CORTADOS - FROTA NEGOCIAE</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
 <style>
 :root{--navy:#062b49;--blue:#087da5;--aqua:#19b8c6;--bg:#f2f6f8;--ink:#183244;--muted:#627786;--line:#dce6eb;--white:#fff;--red:#b42318;--green:#16794b;--orange:#a15c00}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:var(--ink)}
@@ -270,7 +272,7 @@ body.menu-open{overflow:hidden}
 </div></nav>
 <div class="admin-content">
 <div id="tab-fleet">
-<div class="bar"><strong>Painel gerencial da frota</strong><div class="bar"><label class="muted" for="dashboardPeriod">Período das inspeções</label><select id="dashboardPeriod" style="padding:10px;border:1px solid #cbd9e0;border-radius:9px"><option value="month">Mês atual</option></select><button class="secondary" id="exportFleetPdf">Exportar todas as abas em PDF</button><button class="secondary" id="refreshFleet">Atualizar painel</button></div></div>
+<div class="bar"><strong>Painel gerencial da frota</strong><div class="bar"><label class="muted" for="dashboardPeriod">Período das inspeções</label><select id="dashboardPeriod" style="padding:10px;border:1px solid #cbd9e0;border-radius:9px"><option value="month">Mês atual</option></select><button class="secondary" id="exportFleetPdf">Exportar todas as abas em PDF</button><button class="secondary" id="exportFleetExcel">Abrir todas as abas no Excel</button><button class="secondary" id="refreshFleet">Atualizar painel</button></div></div>
 <div class="fleet-motion" id="fleet-animation" role="img" aria-label="Ilustração animada de um caminhão em movimento, representando o monitoramento da frota">
  <div class="fleet-motion-copy"><strong>Frota 360 · Em movimento</strong><span>Monitoramento operacional de veículos, equipes e manutenção em tempo real.</span></div>
  <div class="fleet-motion-scene" aria-hidden="true"><div class="fleet-motion-glow"></div><div class="fleet-motion-truck">🚚</div><div class="fleet-motion-road"></div></div>
@@ -300,7 +302,7 @@ body.menu-open{overflow:hidden}
 <div class="metric fleet-kpi fleet-kpi-workshop inspection-shortcut" role="button" tabindex="0" data-inspection-view="coverage" aria-label="Ver cobertura da frota"><span class="fleet-kpi-icon fleet-kpi-image" aria-hidden="true">📊</span><div class="muted">Frota inspecionada</div><div class="counter" id="dashCoverage">0%</div><span class="fleet-kpi-caption">Cobertura da frota · Clique para ver</span></div>
 <div class="metric fleet-kpi fleet-kpi-alert"><span class="fleet-kpi-icon fleet-kpi-image" aria-hidden="true">⚠️</span><div class="muted">Não conformidades</div><div class="counter" id="dashBad">0</div><span class="fleet-kpi-caption">Itens que exigem atenção</span></div>
 </div>
-<div id="inspectionControlPanel" class="record inspection-control hidden" aria-live="polite"><div class="bar"><div><h3 id="inspectionControlTitle">Controle de inspeções</h3><p class="muted" id="inspectionControlSubtitle"></p></div><div class="bar"><button type="button" class="secondary small-btn" id="saveInspectionControlPdf">Salvar PDF</button><button type="button" class="secondary small-btn" id="closeInspectionControl">Fechar</button></div></div><div id="inspectionControlContent" class="inspection-control-list"></div></div>
+<div id="inspectionControlPanel" class="record inspection-control hidden" aria-live="polite"><div class="bar"><div><h3 id="inspectionControlTitle">Controle de inspeções</h3><p class="muted" id="inspectionControlSubtitle"></p></div><div class="bar"><button type="button" class="secondary small-btn" id="saveInspectionControlPdf">Salvar PDF</button><button type="button" class="secondary small-btn" id="saveInspectionControlExcel">Abrir no Excel</button><button type="button" class="secondary small-btn" id="closeInspectionControl">Fechar</button></div></div><div id="inspectionControlContent" class="inspection-control-list"></div></div>
 <div class="grid" style="margin-top:12px">
 <div class="record" id="nonconformities"><h3>Itens com mais não conformidades</h3><div id="dashRanking" class="muted">Carregando dados...</div></div>
 <div class="record" id="vehicle-alerts"><button type="button" class="secondary" id="vehicleAlertsToggle" aria-expanded="false" aria-controls="dashAlerts" onclick="toggleVehicleAlerts()" style="width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left"><span><strong>Alertas de veículos</strong> <span class="muted" id="dashWorkshopAlertCount">0 em manutenção</span></span><span id="vehicleAlertsArrow" aria-hidden="true">▸</span></button><div id="dashAlerts" class="muted hidden" style="margin-top:12px">Carregando dados...</div></div>
@@ -502,8 +504,8 @@ if((r.additional_issues||[]).length){const heading=document.createElement('h3');
 return div}
 async function showHistoryDetails(inspectionId){
 const row=(window.frotaHistoryRows||[]).find(r=>r.id===inspectionId);if(!row)return;const detail=$('historyDetail');detail.classList.remove('hidden');
-detail.innerHTML=`<div class="detail-head"><div><h2>${escapeHtml(row.vehicle_label||'Veículo não informado')}</h2><div class="muted">${escapeHtml(row.team_name||'Equipe não informada')} · ${escapeHtml(formatInspectionDate(row.inspection_date))}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="secondary" id="exportInspectionPdf">Visualizar PDF</button><button class="secondary" id="backHistory">Voltar à lista</button></div></div><div id="historyDetailContent"></div>`;
-$('historyList').classList.add('hidden');$('backHistory').addEventListener('click',()=>{detail.classList.add('hidden');$('historyList').classList.remove('hidden');detail.innerHTML=''});$('exportInspectionPdf').addEventListener('click',()=>exportInspectionPdf(row));
+detail.innerHTML=`<div class="detail-head"><div><h2>${escapeHtml(row.vehicle_label||'Veículo não informado')}</h2><div class="muted">${escapeHtml(row.team_name||'Equipe não informada')} · ${escapeHtml(formatInspectionDate(row.inspection_date))}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="secondary" id="exportInspectionPdf">Visualizar PDF</button><button class="secondary" id="exportInspectionExcel">Abrir no Excel</button><button class="secondary" id="backHistory">Voltar à lista</button></div></div><div id="historyDetailContent"></div>`;
+$('historyList').classList.add('hidden');$('backHistory').addEventListener('click',()=>{detail.classList.add('hidden');$('historyList').classList.remove('hidden');detail.innerHTML=''});$('exportInspectionPdf').addEventListener('click',()=>exportInspectionPdf(row));$('exportInspectionExcel').addEventListener('click',()=>exportInspectionExcel(row));
 $('historyDetailContent').appendChild(await renderInspectionRecord(row))}
 async function exportVehicleInspectionsPdf(plate,rows){
  const report=document.createElement('div');report.style.cssText='position:relative;width:1000px;max-width:none;padding:24px;background:#fff;color:#183244;font:12px Arial;box-sizing:border-box;';
@@ -547,7 +549,7 @@ function renderDailyArchive(){
  const grouped={};for(const r of inspectionsCache){const key=dayKeyFromDate(r.inspection_date);if(key)(grouped[key]||=[]).push(r)}
  if(!grouped[today])grouped[today]=[];
  const keys=Object.keys(grouped).sort((a,b)=>b.localeCompare(a)),box=$('dailyArchiveList');if(!box)return;
- box.innerHTML=keys.map(key=>'<div class="history-row"><div><strong>'+escapeHtml(dayLabel(key))+'</strong><div class="history-meta">'+grouped[key].length+' checklist(s) · '+grouped[key].reduce((n,r)=>n+inspectionBadCount(r),0)+' não conformidade(s)'+(key===today?' · Dia atual':' · Histórico')+'</div></div><button type="button" class="secondary small-btn" data-day-report="'+key+'">Visualizar PDF</button></div>').join('');
+ box.innerHTML=keys.map(key=>'<div class="history-row"><div><strong>'+escapeHtml(dayLabel(key))+'</strong><div class="history-meta">'+grouped[key].length+' checklist(s) · '+grouped[key].reduce((n,r)=>n+inspectionBadCount(r),0)+' não conformidade(s)'+(key===today?' · Dia atual':' · Histórico')+'</div></div><button type="button" class="secondary small-btn" data-day-report="'+key+'">Visualizar PDF</button><button type="button" class="secondary small-btn" data-day-excel="'+key+'">Abrir Excel</button></div>').join('');
 }
 async function exportDailyInspectionPdf(key){
  const rows=inspectionsCache.filter(r=>dayKeyFromDate(r.inspection_date)===key);
@@ -565,7 +567,7 @@ function renderMonthlyArchive(){
  const now=new Date(),prev=new Date(now.getFullYear(),now.getMonth()-1,1),previousKey=prev.getFullYear()+'-'+String(prev.getMonth()+1).padStart(2,'0');
  if(!grouped[previousKey])grouped[previousKey]=[];
  const keys=Object.keys(grouped).sort((a,b)=>b.localeCompare(a)),box=$('monthlyArchiveList');if(!box)return;
- box.innerHTML=keys.map(key=>{const isArchived=key<now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');return '<div class="history-row"><div><strong>'+escapeHtml(monthLabel(key))+'</strong><div class="history-meta">'+grouped[key].length+' inspeção(ões) · '+(isArchived?'Arquivado para consulta':'Período atual')+'</div></div><button type="button" class="secondary small-btn" data-month-report="'+key+'">Visualizar PDF</button></div>'}).join('');
+ box.innerHTML=keys.map(key=>{const isArchived=key<now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');return '<div class="history-row"><div><strong>'+escapeHtml(monthLabel(key))+'</strong><div class="history-meta">'+grouped[key].length+' inspeção(ões) · '+(isArchived?'Arquivado para consulta':'Período atual')+'</div></div><button type="button" class="secondary small-btn" data-month-report="'+key+'">Visualizar PDF</button><button type="button" class="secondary small-btn" data-month-excel="'+key+'">Abrir Excel</button></div>'}).join('');
 }
 async function exportMonthlyInspectionPdf(key){
  const rows=inspectionsCache.filter(r=>monthKeyFromDate(r.inspection_date)===key);
@@ -577,6 +579,82 @@ async function exportMonthlyInspectionPdf(key){
  catch(err){message('appMsg','Falha ao baixar PDF mensal: '+(err.message||err),'error')}
  finally{report.remove()}
 }
+
+async function ensureXlsxLibrary(){
+ if(window.XLSX)return;
+ await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';script.onload=resolve;script.onerror=()=>reject(new Error('Não foi possível carregar o gerador de Excel.'));document.head.appendChild(script)});
+ if(!window.XLSX)throw new Error('Gerador de Excel indisponível.');
+}
+async function downloadExcelSheets(sheets,filename){
+ await ensureXlsxLibrary();
+ const wb=XLSX.utils.book_new();
+ for(const item of sheets){
+  const rows=item.rows||[];
+  const ws=XLSX.utils.json_to_sheet(rows.length?rows:[{Informação:'Nenhum registro encontrado'}]);
+  if(rows.length){const keys=Object.keys(rows[0]);ws['!cols']=keys.map(k=>({wch:Math.min(42,Math.max(14,...rows.slice(0,80).map(r=>String(r[k]??'').length+2)))}));ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length,c:keys.length-1}})};ws['!freeze']={xSplit:0,ySplit:1};}
+  XLSX.utils.book_append_sheet(wb,ws,String(item.name||'Dados').slice(0,31));
+ }
+ XLSX.writeFile(wb,filename.endsWith('.xlsx')?filename:filename+'.xlsx');
+}
+function excelInspectionRows(rows){
+ const out=[];
+ for(const r of rows||[]){
+  for(const it of r.inspection_items||[])out.push({Placa:r.vehicle_label||'',Equipe:r.team_name||'',Lider:r.leader||'',Colaborador_1:r.collaborator_1||'',Colaborador_2:r.collaborator_2||'',Data:formatInspectionDate(r.inspection_date),Item:it.item_name||'',Resultado:it.result||'',Observacao:it.observation||'',Tipo:'Checklist',Nao_conformidades:inspectionBadCount(r)});
+  for(const issue of r.additional_issues||[])out.push({Placa:r.vehicle_label||'',Equipe:r.team_name||'',Lider:r.leader||'',Colaborador_1:r.collaborator_1||'',Colaborador_2:r.collaborator_2||'',Data:formatInspectionDate(r.inspection_date),Item:issue.issue_type||'Problema adicional',Resultado:'Não conforme',Observacao:issue.description||'',Tipo:'Problema adicional',Nao_conformidades:inspectionBadCount(r)});
+  if(!(r.inspection_items||[]).length&&!(r.additional_issues||[]).length)out.push({Placa:r.vehicle_label||'',Equipe:r.team_name||'',Lider:r.leader||'',Data:formatInspectionDate(r.inspection_date),Item:'Sem itens registrados',Resultado:'',Observacao:'',Tipo:'Checklist',Nao_conformidades:0});
+ }
+ return out;
+}
+function vehicleExcelRows(rows){
+ return (rows||[]).map(v=>({Placa:v.plate||'',Situacao:normStatus(v)||'',Responsavel:managementOwner(v)||v.leader_name||'',Grupo:v.vehicle_group||'',Oficina:v.workshop_name||'',Motivo_ou_servico:v.maintenance_description||v.workshop_reason||latestBaseRecord(v)?.reason||'',Data_envio_oficina:v.sent_to_workshop_at||'',Retirada_oficina:v.workshop_return_at||'',Ultima_atualizacao:v.status_updated_at||''}));
+}
+async function exportInspectionExcel(row){
+ const rows=[row],items=excelInspectionRows(rows),summary=[{Placa:row.vehicle_label||'',Equipe:row.team_name||'',Lider:row.leader||'',Colaborador_1:row.collaborator_1||'',Colaborador_2:row.collaborator_2||'',Data:formatInspectionDate(row.inspection_date),Total_nao_conformidades:inspectionBadCount(row)}];
+ await downloadExcelSheets([{name:'Resumo',rows:summary},{name:'Itens e observacoes',rows:items}],'checklist_'+String(row.vehicle_label||'veiculo').replace(/[^a-z0-9_-]/gi,'_')+'.xlsx');
+}
+async function exportVehicleInspectionsExcel(plate,rows){
+ await downloadExcelSheets([{name:'Inspecoes',rows:excelInspectionRows(rows)}],'historico_inspecoes_'+String(plate||'veiculo').replace(/[^a-z0-9_-]/gi,'_')+'.xlsx');
+}
+async function exportPeriodInspectionsExcel(key,kind){
+ const rows=kind==='daily'?inspectionsCache.filter(r=>dayKeyFromDate(r.inspection_date)===key):inspectionsCache.filter(r=>monthKeyFromDate(r.inspection_date)===key);
+ await downloadExcelSheets([{name:'Resumo',rows:[{Periodo:kind==='daily'?dayLabel(key):monthLabel(key),Total_checklists:rows.length,Placas_inspecionadas:new Set(rows.map(r=>plateNorm(r.vehicle_label)).filter(Boolean)).size,Total_nao_conformidades:rows.reduce((n,r)=>n+inspectionBadCount(r),0)}]},{name:'Inspecoes e itens',rows:excelInspectionRows(rows)}],'frota360_'+kind+'_'+key+'.xlsx');
+}
+async function exportInspectionControlExcel(){
+ if(!activeInspectionView)return;
+ const rows=currentPeriodRows(),byPlate=new Map();
+ for(const v of vehiclesCache){const k=plateNorm(v.plate);if(k&&!byPlate.has(k))byPlate.set(k,v)}
+ const grouped=new Map();for(const r of rows){const k=plateNorm(r.vehicle_label);if(k){if(!grouped.has(k))grouped.set(k,[]);grouped.get(k).push(r)}}
+ const apt=[...byPlate.entries()].filter(([,v])=>normStatus(v)==='Apto'&&!isManagementVehicle(v)),missing=apt.filter(([k])=>!grouped.has(k));
+ let data=[];
+ if(activeInspectionView==='checks')data=rows.map(r=>({Placa:r.vehicle_label||'',Equipe:r.team_name||'',Lider:r.leader||'',Data:formatInspectionDate(r.inspection_date),Nao_conformidades:inspectionBadCount(r)}));
+ else if(activeInspectionView==='inspected')data=[...grouped.entries()].map(([k,list])=>({Placa:byPlate.get(k)?.plate||k,Responsavel:managementOwner(byPlate.get(k))||byPlate.get(k)?.leader_name||'',Total_checklists:list.length,Ultima_inspecao:formatInspectionDate(list[0]?.inspection_date)}));
+ else if(activeInspectionView==='missing')data=missing.map(([k,v])=>({Placa:v.plate||k,Responsavel:managementOwner(v)||v.leader_name||'',Situacao:normStatus(v)}));
+ else data=[...grouped.entries()].map(([k,list])=>({Placa:byPlate.get(k)?.plate||k,Responsavel:managementOwner(byPlate.get(k))||byPlate.get(k)?.leader_name||'',Controle:'Inspecionado',Detalhe:list.length+' checklist(s)'})).concat(missing.map(([k,v])=>({Placa:v.plate||k,Responsavel:managementOwner(v)||v.leader_name||'',Controle:'Sem inspeção',Detalhe:normStatus(v)})));
+ await downloadExcelSheets([{name:'Controle',rows:data},{name:'Itens dos checklists',rows:excelInspectionRows(rows)}],'frota360_'+activeInspectionView+'_'+(dashboardPeriod||'periodo')+'.xlsx');
+}
+async function exportDurationRankingExcel(kind){
+ const rows=buildDurationRanking(kind);
+ await downloadExcelSheets([{name:'Ranking',rows:rows.map((r,i)=>({Posicao:i+1,Placa:r.plate,Entrada:rankingTimeLabel(r.entryAt),Saida:r.active?'Em andamento':rankingTimeLabel(r.exitAt),Tempo_total:durationLabel(r.total),Situacao:r.active?'Em andamento':'Encerrado'}))}],'ranking_veiculos_'+(kind==='base'?'na_base':'na_oficina')+'.xlsx');
+}
+async function exportFleetExcel(scope='all'){
+ let rows=[];
+ if(scope==='all')rows=vehiclesCache.filter(v=>!isHiddenTodosVehicle(v));
+ else rows=filteredVehicles();
+ const sheets=[];
+ const add=(name,list)=>sheets.push({name,rows:vehicleExcelRows(list)});
+ if(scope==='all'){
+  add('Todos os veiculos',rows);
+  add('Equipes',rows.filter(v=>!isFleetManagementVehicle(v)&&!isPlantaoVehicle(v)));
+  add('Gestao',rows.filter(isFleetManagementVehicle));
+  add('Plantao',rows.filter(isPlantaoVehicle));
+  add('Oficina',rows.filter(v=>normStatus(v)==='Na oficina'));
+  add('Na base',rows.filter(v=>normStatus(v)==='Na base'));
+  add('Aptos',rows.filter(v=>normStatus(v)==='Apto'));
+  add('Checklists',excelInspectionRows(inspectionsCache));
+ }else add('Veiculos',rows);
+ await downloadExcelSheets(sheets,'relatorio_frota_'+String(scope).replace(/[^a-z0-9_-]/gi,'_')+'.xlsx');
+}
+
 async function ensurePdfLibrary(){
  if(typeof window.html2pdf==='function')return;
  await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';script.onload=resolve;script.onerror=()=>reject(new Error('Não foi possível carregar o gerador de PDF.'));document.head.appendChild(script)});
@@ -1059,7 +1137,7 @@ async function renderVehicles(){
  if(registration&&registration.parentElement===box)registrationHome.appendChild(registration);
  box.innerHTML='';
  const list=filteredVehicles();
- const exportBar=document.createElement('div');exportBar.className='bar';exportBar.style.justifyContent='flex-end';exportBar.innerHTML='<button type="button" class="secondary small-btn" id="exportCurrentFleetView">Exportar esta aba em PDF</button>';box.appendChild(exportBar);exportBar.querySelector('button').addEventListener('click',()=>exportFleetPdf(fleetView));
+ const exportBar=document.createElement('div');exportBar.className='bar';exportBar.style.justifyContent='flex-end';exportBar.innerHTML='<button type="button" class="secondary small-btn" id="exportCurrentFleetView">Exportar esta aba em PDF</button><button type="button" class="secondary small-btn" id="exportCurrentFleetExcel">Abrir esta aba no Excel</button>';box.appendChild(exportBar);exportBar.querySelector('#exportCurrentFleetView').addEventListener('click',()=>exportFleetPdf(fleetView));exportBar.querySelector('#exportCurrentFleetExcel').addEventListener('click',()=>exportFleetExcel(fleetView));
  if(fleetView==='cadastro'){
   registration.open=true;
   box.appendChild(registration);
@@ -1230,7 +1308,7 @@ $('publicForm').addEventListener('submit',submitPublicForm);$('refreshHistory').
 $('refreshAudit')?.addEventListener('click',loadAudit);
 $('auditSearch')?.addEventListener('input',()=>loadAudit());$('refreshFleet').addEventListener('click',loadFleet);$('vehicleForm').addEventListener('submit',registerVehicle);
 $('vehicleInitialStatus').addEventListener('change',()=>{const required=$('vehicleInitialStatus').value!=='Apto';$('vehicleServiceField').style.display=required?'block':'none';$('vehicleService').required=required;$('vehicleServiceLabel').textContent=$('vehicleInitialStatus').value==='Na oficina'?'Motivo / serviço da oficina *':'Serviço / chamado aguardando *';});
-$('teamRegisterForm').addEventListener('submit',registerFleetTeam);$('inspection-indicators').addEventListener('click',e=>{const card=e.target.closest('[data-inspection-view]');if(!card)return;activeInspectionView=card.dataset.inspectionView;renderInspectionControl();$('inspectionControlPanel').scrollIntoView({behavior:'smooth',block:'nearest'});});$('inspection-indicators').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-inspection-view]')){e.preventDefault();activeInspectionView=e.target.dataset.inspectionView;renderInspectionControl();$('inspectionControlPanel').scrollIntoView({behavior:'smooth',block:'nearest'});}});$('closeInspectionControl').addEventListener('click',()=>{activeInspectionView='';renderInspectionControl()});$('saveInspectionControlPdf').addEventListener('click',exportInspectionControlPdf);$('exportFleetPdf').addEventListener('click',()=>exportFleetPdf('all'));$('refreshTeams').addEventListener('click',loadTeamStatus);$('showBaseRanking').addEventListener('click',()=>showDurationRanking('base'));$('showWorkshopRanking').addEventListener('click',()=>showDurationRanking('workshop'));$('statusDurationRanking').addEventListener('click',e=>{const b=e.target.closest('[data-export-duration]');if(b)exportDurationRankingPdf(b.dataset.exportDuration)});$('fleetSearch').addEventListener('input',e=>{fleetSearch=e.target.value;renderVehicles()});$('dashboardPeriod').addEventListener('change',e=>{dashboardPeriod=e.target.value;renderInspectionDashboard()});$('fleetSummaryDay').value=localDayKey(new Date());$('fleetSummaryMonth').value=localDayKey(new Date()).slice(0,7);$('fleetSummaryDaily').addEventListener('click',()=>{fleetSummaryMode='daily';renderFleetPeriodSummary()});$('fleetSummaryMonthly').addEventListener('click',()=>{fleetSummaryMode='monthly';renderFleetPeriodSummary()});$('fleetSummaryDay').addEventListener('change',renderFleetPeriodSummary);$('fleetSummaryMonth').addEventListener('change',renderFleetPeriodSummary);$('historySearch').addEventListener('input',()=>loadHistory());$('dailyArchiveList').addEventListener('click',e=>{const b=e.target.closest('[data-day-report]');if(b)exportDailyInspectionPdf(b.dataset.dayReport)});document.querySelectorAll('[data-archive-tab]').forEach(b=>b.addEventListener('click',()=>{const tab=b.dataset.archiveTab;document.querySelectorAll('[data-archive-tab]').forEach(x=>x.classList.toggle('active',x===b));$('archiveDailyPanel').classList.toggle('hidden',tab!=='daily');$('archiveMonthlyPanel').classList.toggle('hidden',tab!=='monthly')}));$('monthlyArchiveList').addEventListener('click',e=>{const b=e.target.closest('[data-month-report]');if(b)exportMonthlyInspectionPdf(b.dataset.monthReport)});$('fleetSubtabs').addEventListener('click',e=>{const b=e.target.closest('[data-fleet-view]');if(!b)return;fleetView=b.dataset.fleetView;$('fleetSubtabs').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));renderVehicles()});
+$('teamRegisterForm').addEventListener('submit',registerFleetTeam);$('inspection-indicators').addEventListener('click',e=>{const card=e.target.closest('[data-inspection-view]');if(!card)return;activeInspectionView=card.dataset.inspectionView;renderInspectionControl();$('inspectionControlPanel').scrollIntoView({behavior:'smooth',block:'nearest'});});$('inspection-indicators').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-inspection-view]')){e.preventDefault();activeInspectionView=e.target.dataset.inspectionView;renderInspectionControl();$('inspectionControlPanel').scrollIntoView({behavior:'smooth',block:'nearest'});}});$('closeInspectionControl').addEventListener('click',()=>{activeInspectionView='';renderInspectionControl()});$('saveInspectionControlPdf').addEventListener('click',exportInspectionControlPdf);$('saveInspectionControlExcel').addEventListener('click',exportInspectionControlExcel);$('exportFleetPdf').addEventListener('click',()=>exportFleetPdf('all'));$('exportFleetExcel').addEventListener('click',()=>exportFleetExcel('all'));$('refreshTeams').addEventListener('click',loadTeamStatus);$('showBaseRanking').addEventListener('click',()=>showDurationRanking('base'));$('showWorkshopRanking').addEventListener('click',()=>showDurationRanking('workshop'));$('statusDurationRanking').addEventListener('click',e=>{const x=e.target.closest('[data-export-duration-excel]');if(x){exportDurationRankingExcel(x.dataset.exportDurationExcel);return}const b=e.target.closest('[data-export-duration]');if(b)exportDurationRankingPdf(b.dataset.exportDuration)});$('fleetSearch').addEventListener('input',e=>{fleetSearch=e.target.value;renderVehicles()});$('dashboardPeriod').addEventListener('change',e=>{dashboardPeriod=e.target.value;renderInspectionDashboard()});$('fleetSummaryDay').value=localDayKey(new Date());$('fleetSummaryMonth').value=localDayKey(new Date()).slice(0,7);$('fleetSummaryDaily').addEventListener('click',()=>{fleetSummaryMode='daily';renderFleetPeriodSummary()});$('fleetSummaryMonthly').addEventListener('click',()=>{fleetSummaryMode='monthly';renderFleetPeriodSummary()});$('fleetSummaryDay').addEventListener('change',renderFleetPeriodSummary);$('fleetSummaryMonth').addEventListener('change',renderFleetPeriodSummary);$('historySearch').addEventListener('input',()=>loadHistory());$('dailyArchiveList').addEventListener('click',e=>{const x=e.target.closest('[data-day-excel]');if(x){exportPeriodInspectionsExcel(x.dataset.dayExcel,'daily');return}const b=e.target.closest('[data-day-report]');if(b)exportDailyInspectionPdf(b.dataset.dayReport)});document.querySelectorAll('[data-archive-tab]').forEach(b=>b.addEventListener('click',()=>{const tab=b.dataset.archiveTab;document.querySelectorAll('[data-archive-tab]').forEach(x=>x.classList.toggle('active',x===b));$('archiveDailyPanel').classList.toggle('hidden',tab!=='daily');$('archiveMonthlyPanel').classList.toggle('hidden',tab!=='monthly')}));$('monthlyArchiveList').addEventListener('click',e=>{const x=e.target.closest('[data-month-excel]');if(x){exportPeriodInspectionsExcel(x.dataset.monthExcel,'monthly');return}const b=e.target.closest('[data-month-report]');if(b)exportMonthlyInspectionPdf(b.dataset.monthReport)});$('fleetSubtabs').addEventListener('click',e=>{const b=e.target.closest('[data-fleet-view]');if(!b)return;fleetView=b.dataset.fleetView;$('fleetSubtabs').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));renderVehicles()});
 document.querySelectorAll('[data-fleet-shortcut]').forEach(card=>{const open=async()=>{const view=card.dataset.fleetShortcut;fleetView=view;$('fleetSubtabs').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x.dataset.fleetView===view));await renderVehicles();$('vehiclesList').scrollIntoView({behavior:'smooth',block:'start'});};card.addEventListener('click',open);card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}})});$('closePhotoViewer').addEventListener('click',closePhotoViewer);$('photoViewer').addEventListener('click',e=>{if(e.target.id==='photoViewer')closePhotoViewer()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closePhotoViewer()});
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['fleet','history','audit','users','willian','riorcsnt'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));if(b.dataset.tab==='history')loadHistory();if(b.dataset.tab==='fleet')loadFleet();if(b.dataset.tab==='users')loadUsers()}));
 
