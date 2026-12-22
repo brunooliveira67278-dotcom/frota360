@@ -102,7 +102,6 @@ with management(plate, owner) as (
 ('SII7G55','Supervisor Alamino'),
 ('SIJ1G04','Supervisor Ivonildo'),
 ('SEO5G39','Coordenador Arthur'),
-('SIU2B65','Plantão'),
 ('TEH6G73','Rafael'),
 ('SIC1C19','Willian'),
 ('SIC0A83','Marlon Generoso'),
@@ -116,7 +115,12 @@ set leader_name = m.owner,
 from management m
 where upper(regexp_replace(v.plate, '[^A-Z0-9]', '', 'g')) = m.plate;
 
--- Atualiza os 16 veículos atualmente relacionados na oficina.
+-- Mantém o veículo de Plantão em grupo próprio, fora dos 9 veículos de Gestão.
+update public.vehicles
+set leader_name = 'Plantão', vehicle_group = 'Plantão'
+where upper(regexp_replace(plate, '[^A-Z0-9]', '', 'g')) = 'SIU2B65';
+
+-- A relação oficial atual contém 15 veículos na oficina.
 with workshop(plate, workshop_name, description, sent_date, responsible) as (
   values
 ('RUV2C15','HOT CAR - CORDOVIL','CHUPETA, SÓ LIGA NO TRANCO, PARTE ELÉTRICA.','2026-11-05','Emerson'),
@@ -129,12 +133,11 @@ with workshop(plate, workshop_name, description, sent_date, responsible) as (
 ('RTL3J55','HOT CAR - CORDOVIL','PARACHOQUE SOLTO','2026-12-02','Daniel'),
 ('RTG4F23','HOT CAR - CORDOVIL','AR CONDICIONADO','2026-12-10','Marlon Generoso'),
 ('RUD6C53','HOT CAR - CORDOVIL','CARRO NÃO LIGA','2026-12-10','Ricardo'),
-('SIB1G58','HOT CAR - CORDOVIL','AR CONDICIONADO','2026-11-24','Daniel'),
-('SHB1F98','HOT CAR - CORDOVIL','AR CONDICIONADO','2026-12-10','Rafael'),
 ('SES7A10','HOTCART','CAPOTA E BOMBA DE COMBUSTÍVEL','2026-11-15','Rafael'),
 ('TEH5F01','ICAR','VEÍCULO SEM ACELERAÇÃO','2026-12-16','Emerson'),
 ('RUC6F45','ICAR','VEÍCULO NÃO LIGA / CABEÇOTE','2026-12-21','Rafael'),
-('RTN9G82','HOTCART','ELÉTRICA GERAL, CINZEIRO, HIGIENIZAÇÃO, AR CONDICIONADO','2026-12-21','Willian')
+('RTN9G82','HOTCART','ELÉTRICA GERAL, CINZEIRO, HIGIENIZAÇÃO, AR CONDICIONADO','2026-12-21','Willian'),
+('RTK5I05','SILVAS CAR','EMBREAGEM','2026-12-22','Willian')
 )
 update public.vehicles v
 set status = 'Na oficina',
@@ -148,6 +151,12 @@ where upper(regexp_replace(v.plate, '[^A-Z0-9]', '', 'g')) = w.plate;
 
 commit;
 
+-- As placas SHB1F98 e SIB1G58 saíram da relação atual de oficina; preserva-se o histórico e atualiza-se apenas a situação atual.
+update public.vehicles
+set status = 'Apto', workshop_return_at = coalesce(workshop_return_at, now()), status_updated_at = now()
+where upper(regexp_replace(plate, '[^A-Z0-9]', '', 'g')) in ('SHB1F98','SIB1G58')
+  and status = 'Na oficina';
+
 -- Conferência: placas não encontradas no cadastro
 with requested(plate) as (
   values
@@ -156,7 +165,6 @@ with requested(plate) as (
 ('RUA8H38'),
 ('SES7A10'),
 ('RTK5127'),
-('SHB1F98'),
 ('RTK5I01'),
 ('RTN6H74'),
 ('RTK5I23'),
@@ -232,7 +240,6 @@ with requested(plate) as (
 ('RUE4F54'),
 ('RTL3J55'),
 ('SIC0I56'),
-('SIB1G58'),
 ('RTL9I35'),
 ('SII7G55'),
 ('SIJ1G04'),
