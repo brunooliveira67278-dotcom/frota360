@@ -287,7 +287,7 @@ body.menu-open{overflow:hidden}
 <div class="bar" id="vehicle-management"><h3>Gestão de veículos</h3><span class="muted" id="vehicleCountLabel"></span></div>
 <div class="field fleet-search"><label>Buscar por placa ou líder</label><input id="fleetSearch" placeholder="Digite a placa ou nome do líder"></div>
 <div class="fleet-subtabs" id="fleetSubtabs">
-<button type="button" class="active" data-fleet-view="todos">Todos os veículos</button><button type="button" data-fleet-view="oficina">Oficina</button><button type="button" data-fleet-view="aguardando">Aguardando chamado/Oficina</button><button type="button" data-fleet-view="aptos">Aptos</button><button type="button" data-fleet-view="naoaptos">Não aptos</button><button type="button" data-fleet-view="base">Na base</button><button type="button" data-fleet-view="cadastro">Cadastrar veículos</button><button type="button" data-fleet-view="excluir">Excluir veículos</button>
+<button type="button" class="active" data-fleet-view="todos">Todos os veículos</button><button type="button" data-fleet-view="oficina">Oficina</button><button type="button" data-fleet-view="aguardando">Aguardando chamado/Oficina</button><button type="button" data-fleet-view="aptos">Aptos</button><button type="button" data-fleet-view="naoaptos">Não aptos</button><button type="button" data-fleet-view="base">Na base</button><button type="button" data-fleet-view="plantao">Plantão</button><button type="button" data-fleet-view="cadastro">Cadastrar veículos</button><button type="button" data-fleet-view="excluir">Excluir veículos</button>
 </div>
 <div id="vehiclesList" class="muted">Carregando veículos...</div>
 <div class="record" id="duration-ranking"><h3>Tempo de permanência — Base e Oficina</h3><p class="muted">Clique para consultar os veículos que mais permaneceram em cada situação, incluindo períodos já encerrados.</p><div class="grid"><button type="button" class="secondary" id="showBaseRanking">Ver ranking — Na base</button><button type="button" class="secondary" id="showWorkshopRanking">Ver ranking — Oficina</button></div><div id="statusDurationRanking" class="muted" style="margin-top:12px">Selecione um dos rankings para consultar.</div></div>
@@ -756,12 +756,12 @@ const GESTAO_FROTA={
  'TEH1G90':'Daniel',
  'SII7G55':'Supervisor Alamino',
  'SIJ1G04':'Supervisor Ivonildo',
- 'SEO5G39':'Coordenador Arthur',
- 'SIU2B65':'Plantão'
+ 'SEO5G39':'Coordenador Arthur'
 };
 const BASE_HIDDEN_PLATES=new Set(['TES','TESTE','TESTES','TESTESS']);
 const BASE_HIDDEN_OWNERS=new Set(['coordenador arthur','supervisor ivonildo','supervisor alamino']);
 function isHiddenBaseVehicle(v){const plate=plateNorm(v.plate);const owner=String(managementOwner(v)||v.leader_name||'').trim().toLocaleLowerCase('pt-BR');return BASE_HIDDEN_PLATES.has(plate)||BASE_HIDDEN_OWNERS.has(owner)}
+function isPlantaoVehicle(v){return plateKey(v)==='SIU2B65'||String(v.vehicle_group||'').trim()==='Plantão'||String(v.leader_name||'').trim()==='Plantão'}
 function isFleetManagementVehicle(v){return !!GESTAO_FROTA[plateKey(v)]||isManagementVehicle(v)}
 function isHiddenTodosVehicle(v){const plate=plateNorm(v.plate),owner=String(managementOwner(v)||v.leader_name||'').trim().toLocaleLowerCase('pt-BR');return ['tes','teste','testes','testess'].includes(plate)||['tes','teste','testes','testess','outros veículos'].includes(owner)||(!managementOwner(v)&&!String(v.leader_name||'').trim())}
 // Veículos dos líderes que também devem aparecer na aba Gestão.
@@ -963,7 +963,7 @@ function baseStayLabel(v){const entry=activeBaseEntry(v);if(!entry)return '';con
 function hasOpenBaseEntry(v){const latest=latestBaseEvent(v);const record=latestBaseRecord(v);return !!latest&&latest.event_type==='entrada'&&normStatus(v)==='Na base'&&String(record?.reason||'').trim().toLocaleLowerCase('pt-BR')==='aguardando chamado oficina'}
 function latestBaseRecord(v){return baseRecordsCache.filter(x=>(String(x.vehicle_id)===String(v.id))||plateNorm(x.plate)===plateNorm(v.plate)).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0))[0]||null}
 function normalizeOwner(value){return String(value||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/\s+/g,' ')}
-function filteredVehicles(){return vehiclesCache.filter(v=>{const q=fleetSearch.toLocaleLowerCase('pt-BR');const owner=managementOwner(v)||'';const match=!q||String(v.plate||'').toLocaleLowerCase('pt-BR').includes(q)||String(v.leader_name||'').toLocaleLowerCase('pt-BR').includes(q)||owner.toLocaleLowerCase('pt-BR').includes(q);const st=normStatus(v);if(!match)return false;if(fleetView==='todos'&&isHiddenTodosVehicle(v))return false;if(fleetView==='daniel'&&normalizeOwner(owner||v.leader_name)!=='daniel')return false;if(fleetView==='aptos')return st==='Apto';if(fleetView==='oficina')return st==='Na oficina';if(fleetView==='aguardando')return hasOpenBaseEntry(v);if(fleetView==='naoaptos')return st==='Não apto';if(fleetView==='base')return st==='Na base'&&!isHiddenBaseVehicle(v);if(fleetView==='gestao')return isManagementVehicle(v);if(fleetView==='lideres')return !isManagementVehicle(v);if(fleetView==='excluir')return true;return true})}
+function filteredVehicles(){return vehiclesCache.filter(v=>{const q=fleetSearch.toLocaleLowerCase('pt-BR');const owner=managementOwner(v)||'';const match=!q||String(v.plate||'').toLocaleLowerCase('pt-BR').includes(q)||String(v.leader_name||'').toLocaleLowerCase('pt-BR').includes(q)||owner.toLocaleLowerCase('pt-BR').includes(q);const st=normStatus(v);if(!match)return false;if(fleetView==='todos'&&(isHiddenTodosVehicle(v)||isPlantaoVehicle(v)))return false;if(fleetView==='plantao')return isPlantaoVehicle(v);if(fleetView==='daniel'&&normalizeOwner(owner||v.leader_name)!=='daniel')return false;if(fleetView==='aptos')return st==='Apto';if(fleetView==='oficina')return st==='Na oficina';if(fleetView==='aguardando')return hasOpenBaseEntry(v);if(fleetView==='naoaptos')return st==='Não apto';if(fleetView==='base')return st==='Na base'&&!isHiddenBaseVehicle(v);if(fleetView==='gestao')return isManagementVehicle(v);if(fleetView==='lideres')return !isManagementVehicle(v);if(fleetView==='excluir')return true;return true})}
 function vehicleEditor(v){
  const card=document.createElement('div');card.className='vehicle-card';
  const status=normStatus(v),owner=managementOwner(v),mapped=GESTAO_FROTA[plateKey(v)]||MANAGEMENT_VEHICLES[plateKey(v)]||LEADER_MANAGEMENT_VEHICLES[plateKey(v)],baseRecord=latestBaseRecord(v),pendingWorkshop=hasOpenBaseEntry(v);
