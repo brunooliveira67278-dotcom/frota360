@@ -504,8 +504,8 @@ async function getMaintenanceRequest(id){const {data,error}=await db.from('maint
 async function forwardMaintenanceRequest(id,card){
  const name=card.querySelector('[data-forward-name]')?.value.trim(),phone=(card.querySelector('[data-forward-phone]')?.value||'').replace(/\D/g,'');
  if(!name||phone.length<10){message('appMsg','Informe o nome e o WhatsApp do responsável (com DDD).','error');return}
- const row=await getMaintenanceRequest(id);if(!row)return;
  const waWindow=window.open('about:blank','_blank');
+ const row=await getMaintenanceRequest(id);if(!row){if(waWindow)waWindow.close();return}
  const msg='SOLICITAÇÃO DE MANUTENÇÃO — FROTA 360\nLíder: '+row.leader_name+'\nColaborador: '+row.employee_name+'\nContato: '+row.contact+'\nPlaca: '+row.plate+'\nKM: '+row.vehicle_km+'\nTipo: '+row.request_type+'\nManutenção: '+row.maintenance_description+'\nSolicitado em: '+new Date(row.requested_at).toLocaleString('pt-BR');
  try{
   const vehicle=vehiclesCache.find(v=>plateNorm(v.plate)===plateNorm(row.plate));
