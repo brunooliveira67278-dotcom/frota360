@@ -218,6 +218,7 @@ body.menu-open{overflow:hidden}
 <body>
 <header class="top"><div class="brand"><div><small>GESTÃO OPERACIONAL</small><h1>AGUAS DO RIO - RECUPERAÇÃO DE CORTADOS - FROTA NEGOCIAE</h1><div class="product">Frota 360 · Gestão de Frota · Inspeção · Controle</div></div><div id="userBadge" class="hidden" style="text-align:right;font-size:13px"></div></div></header>
 <main class="wrap">
+<section id="maintenancePublicView" class="hidden"><div class="panel"><h2>Solicitação de manutenção de veículo</h2><p class="muted">Águas do Rio · O pedido será enviado diretamente para análise da administração da frota.</p><div id="maintenancePublicMsg" class="status hidden"></div><form id="maintenancePublicForm"><div class="grid"><div class="field"><label>Nome do líder *</label><input id="maintLeader" required></div><div class="field"><label>Nome completo do colaborador *</label><input id="maintEmployee" required></div><div class="field"><label>Contato *</label><input id="maintContact" type="tel" placeholder="Telefone para retorno" required></div><div class="field"><label>Placa do veículo *</label><input id="maintPlate" required style="text-transform:uppercase" placeholder="Ex.: ABC1D23"></div><div class="field"><label>KM do veículo *</label><input id="maintKm" type="number" min="0" step="1" required></div><div class="field"><label>Tipo de solicitação *</label><select id="maintType" required><option value="">Selecione</option><option value="Manutenção comum">Manutenção comum</option><option value="Sinistro">Sinistro</option></select></div></div><div class="field"><label>Qual manutenção deve ser realizada? *</label><textarea id="maintDescription" required placeholder="Descreva o problema ou serviço necessário"></textarea></div><p class="muted">A data e o horário da solicitação serão registrados automaticamente pelo sistema.</p><button type="submit" id="maintenancePublicSubmit">Enviar solicitação</button></form></div></section>
 <section id="publicView" class="hidden"><div class="panel">
 <h2>Checklist diário de veículos</h2><p class="muted">Águas do Rio · Preencha todos os dados e verifique os nove itens do veículo.</p>
 <div id="publicMsg" class="status hidden"></div><form id="publicForm">
@@ -246,7 +247,7 @@ body.menu-open{overflow:hidden}
 </section>
 
 <section id="appView" class="hidden">
-<div class="panel"><div class="bar"><div><h2 id="welcome">Bem-vindo</h2><div class="muted" id="roleText">Acesso administrativo</div></div><button class="secondary" id="logoutBtn">Sair</button></div><div id="appMsg" class="status hidden"></div></div>
+<div class="panel"><div class="bar"><div><h2 id="welcome">Bem-vindo</h2><div class="muted" id="roleText">Acesso administrativo</div></div><button class="secondary" id="logoutBtn">Sair</button></div><div id="appMsg" class="status hidden"></div></div><div class="panel" id="maintenanceRequestsPanel"><div class="bar"><div><h2>Pedidos de manutenção</h2><p class="muted">Analise as solicitações dos líderes, encaminhe aos responsáveis e registre a aprovação.</p></div><button type="button" class="secondary" id="refreshMaintenanceRequests">Atualizar pedidos</button></div><div id="maintenanceRequestsList" class="muted">Carregando solicitações...</div></div>
 <a class="vehicle-search-widget" href="buscar-veiculo.html" aria-label="Abrir busca de veículos">
  <span class="widget-icon" aria-hidden="true">🔎</span>
  <span class="widget-copy"><strong>Buscar veículo pela placa</strong><small>Abra a consulta rápida em uma tela própria, também disponível no celular.</small></span>
@@ -372,7 +373,9 @@ const items=['Pneus','Faróis e lanternas','Retrovisores','Para-brisa e vidros',
 let currentUser=null,currentProfile=null,vehiclesCache=[],fleetChannel=null,inspectionsCache=[],baseEventsCache=[],baseRecordsCache=[],workshopEventsCache=[],dailySnapshotsCache=[],dailySnapshotTableReady=false,dashboardPeriod="month";
 let inspectionPhotoFiles={};
 const $=id=>document.getElementById(id);
-const isPublicForm=new URLSearchParams(location.search).get('form')==='equipes';
+const publicFormType=new URLSearchParams(location.search).get('form');
+const isPublicForm=publicFormType==='equipes';
+const isPublicMaintenanceForm=publicFormType==='manutencao';
 
 function message(id,text,type=''){const el=$(id);el.textContent=text;el.className='status '+type;el.classList.remove('hidden')}
 function hide(id){$(id).classList.add('hidden')}
@@ -470,6 +473,66 @@ message('publicMsg','Checklist enviado com sucesso! A equipe já consta como rec
 finally{btn.disabled=false;btn.textContent='Enviar checklist'}
 }
 
+
+/* SOLICITAÇÕES DE MANUTENÇÃO — FORMULÁRIO PÚBLICO E PAINEL ADMINISTRATIVO */
+async function submitMaintenanceRequest(e){
+ e.preventDefault();const btn=$('maintenancePublicSubmit');btn.disabled=true;btn.textContent='Enviando...';hide('maintenancePublicMsg');
+ try{
+  const payload={leader_name:$('maintLeader').value.trim(),employee_name:$('maintEmployee').value.trim(),contact:$('maintContact').value.trim(),plate:$('maintPlate').value.trim().toUpperCase(),vehicle_km:Number($('maintKm').value),maintenance_description:$('maintDescription').value.trim(),request_type:$('maintType').value};
+  if(!payload.leader_name||!payload.employee_name||!payload.contact||!payload.plate||!payload.maintenance_description||!payload.request_type||!Number.isFinite(payload.vehicle_km)||payload.vehicle_km<0)throw new Error('Confira todos os campos obrigatórios.');
+  const {error}=await db.from('maintenance_requests').insert(payload);if(error)throw error;
+  message('maintenancePublicMsg','Solicitação enviada com sucesso! Ela seguirá para análise da administração da frota.','success');$('maintenancePublicForm').reset();
+ }catch(err){message('maintenancePublicMsg','Não foi possível enviar a solicitação: '+err.message,'error')}
+ finally{btn.disabled=false;btn.textContent='Enviar solicitação'}
+}
+async function loadMaintenanceRequests(){
+ const box=$('maintenanceRequestsList');if(!box)return;box.textContent='Carregando solicitações...';
+ try{const {data,error}=await db.from('maintenance_requests').select('id,leader_name,employee_name,contact,plate,vehicle_km,maintenance_description,request_type,requested_at,status,forwarded_to,forwarded_at,decision_notes').order('requested_at',{ascending:false});if(error)throw error;renderMaintenanceRequests(data||[])}
+ catch(err){box.innerHTML='<div class="status error">Não foi possível carregar os pedidos: '+escapeHtml(err.message)+'. Execute o SQL da tabela de solicitações no Supabase.</div>'}
+}
+function renderMaintenanceRequests(rows){
+ const box=$('maintenanceRequestsList');if(!box)return;
+ if(!rows.length){box.innerHTML='<p class="muted">Nenhum pedido de manutenção recebido até o momento.</p>';return}
+ box.innerHTML=rows.map(r=>{
+  const date=r.requested_at?new Date(r.requested_at).toLocaleString('pt-BR'):'—',status=r.status||'Recebida',pending=status==='Recebida',awaiting=status==='Aguardando aprovação',done=status==='Aprovada - Oficina'||status==='Não aprovada'||status==='Não encaminhada';
+  return '<article class="record maintenance-request-card" data-maintenance-request="'+escapeHtml(r.id)+'"><div class="bar"><div><h3>'+escapeHtml(r.plate)+' · '+escapeHtml(r.request_type)+'</h3><span class="pill '+(awaiting?'pending':done?'good':'')+'">'+escapeHtml(status)+'</span></div><span class="muted">'+escapeHtml(date)+'</span></div><div class="grid"><div><strong>Líder:</strong> '+escapeHtml(r.leader_name)+'</div><div><strong>Colaborador:</strong> '+escapeHtml(r.employee_name)+'</div><div><strong>Contato:</strong> '+escapeHtml(r.contact)+'</div><div><strong>KM:</strong> '+escapeHtml(Number(r.vehicle_km||0).toLocaleString('pt-BR'))+'</div></div><p><strong>Manutenção solicitada:</strong><br>'+escapeHtml(r.maintenance_description)+'</p>'+(r.forwarded_to?'<p class="muted"><strong>Encaminhado para:</strong> '+escapeHtml(r.forwarded_to)+' · '+escapeHtml(r.forwarded_at?new Date(r.forwarded_at).toLocaleString('pt-BR'):'')+'</p>':'')+(r.decision_notes?'<p class="muted"><strong>Observação:</strong> '+escapeHtml(r.decision_notes)+'</p>':'')+
+  (pending?'<div class="grid"><div class="field"><label>Nome do responsável da frota *</label><input data-forward-name placeholder="Nome de quem receberá"></div><div class="field"><label>WhatsApp do responsável *</label><input data-forward-phone type="tel" placeholder="DDD + número"></div></div><div class="bar"><button type="button" data-forward-request="'+escapeHtml(r.id)+'">Encaminhar pelo WhatsApp</button><button type="button" class="secondary" data-reject-request="'+escapeHtml(r.id)+'">Não encaminhar</button></div>':
+  awaiting?'<div class="grid"><div class="field"><label>Oficina / local de atendimento *</label><input data-workshop-name placeholder="Nome da oficina"></div><div class="field"><label>Data de entrada na oficina *</label><input data-workshop-date type="date" value="'+new Date().toISOString().slice(0,10)+'"></div></div><div class="bar"><button type="button" data-approve-request="'+escapeHtml(r.id)+'">Aprovação recebida — colocar na Oficina</button><button type="button" class="secondary" data-reject-approval="'+escapeHtml(r.id)+'">Registrar não aprovação</button></div>':'')+'</article>';
+ }).join('');
+}
+async function getMaintenanceRequest(id){const {data,error}=await db.from('maintenance_requests').select('*').eq('id',id).single();if(error){message('appMsg','Não foi possível abrir o pedido: '+error.message,'error');return null}return data}
+async function forwardMaintenanceRequest(id,card){
+ const name=card.querySelector('[data-forward-name]')?.value.trim(),phone=(card.querySelector('[data-forward-phone]')?.value||'').replace(/\D/g,'');
+ if(!name||phone.length<10){message('appMsg','Informe o nome e o WhatsApp do responsável (com DDD).','error');return}
+ const row=await getMaintenanceRequest(id);if(!row)return;
+ const msg='SOLICITAÇÃO DE MANUTENÇÃO — FROTA 360\nLíder: '+row.leader_name+'\nColaborador: '+row.employee_name+'\nContato: '+row.contact+'\nPlaca: '+row.plate+'\nKM: '+row.vehicle_km+'\nTipo: '+row.request_type+'\nManutenção: '+row.maintenance_description+'\nSolicitado em: '+new Date(row.requested_at).toLocaleString('pt-BR');
+ try{
+  const {error}=await db.from('maintenance_requests').update({status:'Aguardando aprovação',forwarded_to:name+' ('+phone+')',forwarded_at:new Date().toISOString()}).eq('id',id);if(error)throw error;
+  const vehicle=vehiclesCache.find(v=>plateNorm(v.plate)===plateNorm(row.plate));
+  if(vehicle){const {error:ve}=await db.from('vehicles').update({status:'Aguardando aprovação',maintenance_description:row.maintenance_description,workshop_reason:row.maintenance_description,status_updated_at:new Date().toISOString()}).eq('id',vehicle.id);if(ve)throw ve}
+  window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank','noopener');
+  message('appMsg',vehicle?'Pedido encaminhado. O veículo foi movido para Aguardando aprovação.':'Pedido encaminhado. Atenção: a placa não foi localizada no cadastro da frota.','success');await Promise.all([loadMaintenanceRequests(),loadFleet()]);
+ }catch(err){message('appMsg','Falha ao encaminhar pedido: '+err.message,'error')}
+}
+async function rejectMaintenanceRequest(id,approval){
+ const note=prompt(approval?'Informe o motivo da não aprovação:':'Informe por que o pedido não será encaminhado:');if(note===null)return;
+ try{const {error}=await db.from('maintenance_requests').update({status:approval?'Não aprovada':'Não encaminhada',decision_notes:note}).eq('id',id);if(error)throw error;message('appMsg','Decisão registrada no histórico do pedido.','success');await loadMaintenanceRequests()}
+ catch(err){message('appMsg','Não foi possível registrar a decisão: '+err.message,'error')}
+}
+async function approveMaintenanceRequest(id,card){
+ const workshop=card.querySelector('[data-workshop-name]')?.value.trim(),date=card.querySelector('[data-workshop-date]')?.value;
+ if(!workshop||!date){message('appMsg','Informe a oficina e a data de entrada.','error');return}
+ const row=await getMaintenanceRequest(id);if(!row)return;const vehicle=vehiclesCache.find(v=>plateNorm(v.plate)===plateNorm(row.plate));
+ if(!vehicle){message('appMsg','A placa '+row.plate+' não está cadastrada na frota. Cadastre o veículo antes de concluir a aprovação.','error');return}
+ try{
+  const eventAt=new Date(date+'T12:00:00').toISOString();
+  const {error:ve}=await db.from('vehicles').update({status:'Na oficina',workshop_name:workshop,sent_to_workshop_at:date,workshop_return_at:null,maintenance_description:row.maintenance_description,workshop_reason:row.maintenance_description,status_updated_at:new Date().toISOString()}).eq('id',vehicle.id);if(ve)throw ve;
+  const {error:ev}=await db.from('vehicle_status_events').insert({vehicle_id:vehicle.id,plate:vehicle.plate,status:'Na oficina',event_type:'entrada',event_at:eventAt});if(ev)throw ev;
+  const {error}=await db.from('maintenance_requests').update({status:'Aprovada - Oficina',decision_notes:'Aprovado por '+(currentProfile?.full_name||'administrador')+'; oficina: '+workshop+'; entrada: '+date}).eq('id',id);if(error)throw error;
+  message('appMsg','Aprovação registrada. O veículo foi classificado na área Oficina.','success');await Promise.all([loadMaintenanceRequests(),loadFleet()]);
+ }catch(err){message('appMsg','Não foi possível concluir a aprovação: '+err.message,'error')}
+}
+
 /* LOGIN — ACESSO SOMENTE ADMINISTRADOR */
 async function showApp(session){
 currentUser=session.user;const {data:profile,error}=await db.from('profiles').select('full_name,role').eq('id',currentUser.id).single();
@@ -477,7 +540,7 @@ if(error||!profile){message('loginMsg','Não foi possível localizar seu perfil:
 if(profile.role!=='admin'){message('loginMsg','Acesso restrito ao administrador.');await db.auth.signOut();return}
 currentProfile=profile;hide('loginView');$('appView').classList.remove('hidden');$('adminArea').classList.remove('hidden');$('userBadge').classList.remove('hidden');
 $('userBadge').innerHTML=escapeHtml(profile.full_name||currentUser.email)+'<br>Administrador';$('welcome').textContent='Olá, '+(profile.full_name||'administrador');$('roleText').textContent='Acesso de administrador';
-await Promise.all([loadHistory(),loadFleet(),loadUsers(),loadTeamStatus()]);startFleetRealtime();
+await Promise.all([loadHistory(),loadFleet(),loadUsers(),loadTeamStatus(),loadMaintenanceRequests()]);startFleetRealtime();
 }
 
 /* HISTÓRICO E FOTOS — MANTIDOS */
@@ -1041,7 +1104,7 @@ function baseStayLabel(v){const entry=activeBaseEntry(v);if(!entry)return '';con
 function hasOpenBaseEntry(v){const latest=latestBaseEvent(v);const record=latestBaseRecord(v);return !!latest&&latest.event_type==='entrada'&&normStatus(v)==='Na base'&&String(record?.reason||'').trim().toLocaleLowerCase('pt-BR')==='aguardando chamado oficina'}
 function latestBaseRecord(v){return baseRecordsCache.filter(x=>(String(x.vehicle_id)===String(v.id))||plateNorm(x.plate)===plateNorm(v.plate)).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0))[0]||null}
 function normalizeOwner(value){return String(value||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/\s+/g,' ')}
-function filteredVehicles(){return vehiclesCache.filter(v=>{const q=fleetSearch.toLocaleLowerCase('pt-BR');const owner=managementOwner(v)||'';const match=!q||String(v.plate||'').toLocaleLowerCase('pt-BR').includes(q)||String(v.leader_name||'').toLocaleLowerCase('pt-BR').includes(q)||owner.toLocaleLowerCase('pt-BR').includes(q);const st=normStatus(v);if(!match)return false;if(fleetView==='todos'&&(isHiddenTodosVehicle(v)||isPlantaoVehicle(v)))return false;if(fleetView==='plantao')return isPlantaoVehicle(v);if(fleetView==='equipes')return !isFleetManagementVehicle(v)&&!isPlantaoVehicle(v)&&!isHiddenTodosVehicle(v);if(fleetView==='daniel'&&normalizeOwner(owner||v.leader_name)!=='daniel')return false;if(fleetView==='aptos')return st==='Apto';if(fleetView==='oficina')return st==='Na oficina';if(fleetView==='aguardando')return hasOpenBaseEntry(v);if(fleetView==='naoaptos')return st==='Não apto';if(fleetView==='base')return st==='Na base'&&!isHiddenBaseVehicle(v);if(fleetView==='gestao')return isManagementVehicle(v);if(fleetView==='lideres')return !isManagementVehicle(v);if(fleetView==='excluir')return true;return true})}
+function filteredVehicles(){return vehiclesCache.filter(v=>{const q=fleetSearch.toLocaleLowerCase('pt-BR');const owner=managementOwner(v)||'';const match=!q||String(v.plate||'').toLocaleLowerCase('pt-BR').includes(q)||String(v.leader_name||'').toLocaleLowerCase('pt-BR').includes(q)||owner.toLocaleLowerCase('pt-BR').includes(q);const st=normStatus(v);if(!match)return false;if(fleetView==='todos'&&(isHiddenTodosVehicle(v)||isPlantaoVehicle(v)))return false;if(fleetView==='plantao')return isPlantaoVehicle(v);if(fleetView==='equipes')return !isFleetManagementVehicle(v)&&!isPlantaoVehicle(v)&&!isHiddenTodosVehicle(v);if(fleetView==='daniel'&&normalizeOwner(owner||v.leader_name)!=='daniel')return false;if(fleetView==='aptos')return st==='Apto';if(fleetView==='oficina')return st==='Na oficina';if(fleetView==='aguardando')return normStatus(v)==='Aguardando aprovação'||hasOpenBaseEntry(v);if(fleetView==='naoaptos')return st==='Não apto';if(fleetView==='base')return st==='Na base'&&!isHiddenBaseVehicle(v);if(fleetView==='gestao')return isManagementVehicle(v);if(fleetView==='lideres')return !isManagementVehicle(v);if(fleetView==='excluir')return true;return true})}
 function vehicleEditor(v){
  const card=document.createElement('div');card.className='vehicle-card';
  const status=normStatus(v),owner=managementOwner(v),mapped=GESTAO_FROTA[plateKey(v)]||MANAGEMENT_VEHICLES[plateKey(v)]||LEADER_MANAGEMENT_VEHICLES[plateKey(v)],baseRecord=latestBaseRecord(v),pendingWorkshop=hasOpenBaseEntry(v);
@@ -1060,7 +1123,7 @@ function vehicleEditor(v){
   <div class="grid">
    <div class="field"><label>Grupo / classificação</label><select id="group-${v.id}"><option value="">Selecione</option><option value="Gestão" ${groupValue==='Gestão'||MANAGEMENT.includes(groupValue)?'selected':''}>Gestão</option><option value="Emprestado" ${groupValue==='Emprestado'?'selected':''}>Emprestado</option>${[...LEADERS,...MANAGEMENT].map(x=>`<option value="${escapeHtml(x)}" ${groupValue===x?'selected':''}>${escapeHtml(x)}</option>`).join('')}</select></div>
    <div class="field"><label>Líder / responsável</label><input id="leader-${v.id}" value="${escapeHtml(leaderValue)}" placeholder="Nome do líder ou responsável"></div>
-   <div class="field"><label>Situação</label><select id="status-${v.id}">${['Apto','Na oficina','Não apto','Na base'].map(x=>`<option value="${x}" ${status===x?'selected':''}>${x==='Na base'?'Ficou na base':x}</option>`).join('')}</select></div>
+   <div class="field"><label>Situação</label><select id="status-${v.id}">${['Apto','Aguardando aprovação','Na oficina','Não apto','Na base'].map(x=>`<option value="${x}" ${status===x?'selected':''}>${x==='Na base'?'Ficou na base':x}</option>`).join('')}</select></div>
    <div class="field"><label>Oficina</label><input id="workshop-${v.id}" value="${escapeHtml(v.workshop_name||'')}" placeholder="Nome da oficina"></div>
    <div class="field"><label>Data de envio à oficina</label><input type="date" id="sent-${v.id}" value="${String(v.sent_to_workshop_at||'').slice(0,10)}"></div>
    <div class="field"><label>Data de retirada</label><input type="date" id="returned-${v.id}" value="${String(v.workshop_return_at||'').slice(0,10)}"></div>
@@ -1304,7 +1367,7 @@ async function registerFleetTeam(e){e.preventDefault();const team_name=$('teamRe
 /* EVENTOS */
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();hide('loginMsg');const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){message('loginMsg','Não foi possível entrar: '+error.message,'error');return}await showApp(data.session)});
 $('logoutBtn').addEventListener('click',async()=>{if(fleetChannel)await db.removeChannel(fleetChannel);await db.auth.signOut();location.reload()});
-$('publicForm').addEventListener('submit',submitPublicForm);$('refreshHistory').addEventListener('click',loadHistory);
+$('publicForm').addEventListener('submit',submitPublicForm);$('maintenancePublicForm').addEventListener('submit',submitMaintenanceRequest);$('refreshMaintenanceRequests').addEventListener('click',loadMaintenanceRequests);$('maintenanceRequestsList').addEventListener('click',e=>{const f=e.target.closest('[data-forward-request]');if(f){forwardMaintenanceRequest(f.dataset.forwardRequest,f.closest('[data-maintenance-request]'));return}const a=e.target.closest('[data-approve-request]');if(a){approveMaintenanceRequest(a.dataset.approveRequest,a.closest('[data-maintenance-request]'));return}const r=e.target.closest('[data-reject-request]');if(r){rejectMaintenanceRequest(r.dataset.rejectRequest,false);return}const d=e.target.closest('[data-reject-approval]');if(d)rejectMaintenanceRequest(d.dataset.rejectApproval,true)});$('refreshHistory').addEventListener('click',loadHistory);
 $('refreshAudit')?.addEventListener('click',loadAudit);
 $('auditSearch')?.addEventListener('input',()=>loadAudit());$('refreshFleet').addEventListener('click',loadFleet);$('vehicleForm').addEventListener('submit',registerVehicle);
 $('vehicleInitialStatus').addEventListener('change',()=>{const required=$('vehicleInitialStatus').value!=='Apto';$('vehicleServiceField').style.display=required?'block':'none';$('vehicleService').required=required;$('vehicleServiceLabel').textContent=$('vehicleInitialStatus').value==='Na oficina'?'Motivo / serviço da oficina *':'Serviço / chamado aguardando *';});
@@ -1400,8 +1463,8 @@ document.querySelectorAll('[data-jump]').forEach(btn=>btn.addEventListener('clic
 }));
 
 /* INICIALIZAÇÃO */
-if(isPublicForm){hide('loginView');$('publicView').classList.remove('hidden');renderChecklist('publicChecklist','pub')}
-else{hide('publicView');db.auth.getSession().then(({data})=>{if(data.session)showApp(data.session)})}
+if(isPublicMaintenanceForm){hide('loginView');$('maintenancePublicView').classList.remove('hidden')}else if(isPublicForm){hide('loginView');$('publicView').classList.remove('hidden');renderChecklist('publicChecklist','pub')}
+else{hide('publicView');hide('maintenancePublicView');db.auth.getSession().then(({data})=>{if(data.session)showApp(data.session)})}
 </script>
 </body>
 </html>
