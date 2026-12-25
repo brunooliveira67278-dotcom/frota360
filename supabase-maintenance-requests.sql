@@ -15,6 +15,9 @@ create table if not exists public.maintenance_requests (
   forwarded_to text,
   forwarded_at timestamptz,
   decision_notes text,
+  previous_vehicle_status text,
+  previous_maintenance_description text,
+  previous_workshop_reason text,
   created_at timestamptz not null default now()
 );
 
@@ -64,3 +67,8 @@ create policy "Admins can update maintenance requests"
 
 grant insert on public.maintenance_requests to anon, authenticated;
 grant select, update on public.maintenance_requests to authenticated;
+
+-- Compatibilidade caso a tabela já tenha sido criada antes desta atualização.
+alter table public.maintenance_requests add column if not exists previous_vehicle_status text;
+alter table public.maintenance_requests add column if not exists previous_maintenance_description text;
+alter table public.maintenance_requests add column if not exists previous_workshop_reason text;
