@@ -504,7 +504,7 @@ async function forwardMaintenanceRequest(id,card){
  if(!name||phone.length<10){message('appMsg','Informe o nome e o WhatsApp do responsável (com DDD).','error');return}
  const waWindow=window.open('about:blank','_blank');
  const row=await getMaintenanceRequest(id);if(!row){if(waWindow)waWindow.close();return}
- const msg='SOLICITAÇÃO DE MANUTENÇÃO — FROTA 360\nLíder: '+row.leader_name+'\nColaborador: '+row.employee_name+'\nContato: '+row.contact+'\nPlaca: '+row.plate+'\nKM: '+row.vehicle_km+'\nTipo: '+row.request_type+'\nManutenção: '+row.maintenance_description+'\nSolicitado em: '+new Date(row.requested_at).toLocaleString('pt-BR');
+ const msg='SOLICITAÇÃO DE MANUTENÇÃO DE BRUNO OLIVEIRA\nLíder: '+row.leader_name+'\nColaborador: '+row.employee_name+'\nContato: '+row.contact+'\nPlaca: '+row.plate+'\nKM: '+row.vehicle_km+'\nTipo: '+row.request_type+'\nManutenção: '+row.maintenance_description+'\nSolicitado em: '+new Date(row.requested_at).toLocaleString('pt-BR');
  try{
   const vehicle=vehiclesCache.find(v=>plateNorm(v.plate)===plateNorm(row.plate));
   const {error}=await db.from('maintenance_requests').update({status:'Aguardando aprovação',forwarded_to:name+' ('+phone+')',forwarded_at:new Date().toISOString(),previous_vehicle_status:vehicle?normStatus(vehicle):null,previous_maintenance_description:vehicle?.maintenance_description||null,previous_workshop_reason:vehicle?.workshop_reason||null}).eq('id',id);if(error)throw error;
