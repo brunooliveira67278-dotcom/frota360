@@ -1,6 +1,6 @@
 {
-  "name": "Frota 360 · Busca de veículos",
-  "short_name": "Frota 360",
+  "name": "RECUPERAÇÃO DE CORTADOS - NEGOCIAE · Busca de veículos",
+  "short_name": "RECUPERAÇÃO DE CORTADOS - NEGOCIAE",
   "description": "Consulta de veículos da frota pela placa.",
   "start_url": "/buscar-veiculo.html",
   "scope": "/",
