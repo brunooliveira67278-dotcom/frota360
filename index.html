@@ -487,7 +487,7 @@ async function submitMaintenanceRequest(e){
 }
 async function loadMaintenanceRequests(){
  const box=$('maintenanceRequestsList');if(!box)return;box.textContent='Carregando solicitações...';
- try{const {data,error}=await db.from('maintenance_requests').select('id,leader_name,employee_name,contact,plate,vehicle_km,maintenance_description,request_type,requested_at,status,forwarded_to,forwarded_at,decision_notes').order('requested_at',{ascending:false});if(error)throw error;renderMaintenanceRequests(data||[])}
+ try{const {data,error}=await db.from('maintenance_requests').select('id,leader_name,employee_name,contact,plate,vehicle_km,maintenance_description,request_type,requested_at,status,forwarded_to,forwarded_at,decision_notes,previous_vehicle_status,previous_maintenance_description,previous_workshop_reason').order('requested_at',{ascending:false});if(error)throw error;renderMaintenanceRequests(data||[])}
  catch(err){box.innerHTML='<div class="status error">Não foi possível carregar os pedidos: '+escapeHtml(err.message)+'. Execute o SQL da tabela de solicitações no Supabase.</div>'}
 }
 function renderMaintenanceRequests(rows){
@@ -505,18 +505,19 @@ async function forwardMaintenanceRequest(id,card){
  const name=card.querySelector('[data-forward-name]')?.value.trim(),phone=(card.querySelector('[data-forward-phone]')?.value||'').replace(/\D/g,'');
  if(!name||phone.length<10){message('appMsg','Informe o nome e o WhatsApp do responsável (com DDD).','error');return}
  const row=await getMaintenanceRequest(id);if(!row)return;
+ const waWindow=window.open('about:blank','_blank');
  const msg='SOLICITAÇÃO DE MANUTENÇÃO — FROTA 360\nLíder: '+row.leader_name+'\nColaborador: '+row.employee_name+'\nContato: '+row.contact+'\nPlaca: '+row.plate+'\nKM: '+row.vehicle_km+'\nTipo: '+row.request_type+'\nManutenção: '+row.maintenance_description+'\nSolicitado em: '+new Date(row.requested_at).toLocaleString('pt-BR');
  try{
-  const {error}=await db.from('maintenance_requests').update({status:'Aguardando aprovação',forwarded_to:name+' ('+phone+')',forwarded_at:new Date().toISOString()}).eq('id',id);if(error)throw error;
   const vehicle=vehiclesCache.find(v=>plateNorm(v.plate)===plateNorm(row.plate));
+  const {error}=await db.from('maintenance_requests').update({status:'Aguardando aprovação',forwarded_to:name+' ('+phone+')',forwarded_at:new Date().toISOString(),previous_vehicle_status:vehicle?normStatus(vehicle):null,previous_maintenance_description:vehicle?.maintenance_description||null,previous_workshop_reason:vehicle?.workshop_reason||null}).eq('id',id);if(error)throw error;
   if(vehicle){const {error:ve}=await db.from('vehicles').update({status:'Aguardando aprovação',maintenance_description:row.maintenance_description,workshop_reason:row.maintenance_description,status_updated_at:new Date().toISOString()}).eq('id',vehicle.id);if(ve)throw ve}
-  window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank','noopener');
+  if(waWindow)waWindow.location='https://wa.me/'+phone+'?text='+encodeURIComponent(msg);
   message('appMsg',vehicle?'Pedido encaminhado. O veículo foi movido para Aguardando aprovação.':'Pedido encaminhado. Atenção: a placa não foi localizada no cadastro da frota.','success');await Promise.all([loadMaintenanceRequests(),loadFleet()]);
  }catch(err){message('appMsg','Falha ao encaminhar pedido: '+err.message,'error')}
 }
 async function rejectMaintenanceRequest(id,approval){
  const note=prompt(approval?'Informe o motivo da não aprovação:':'Informe por que o pedido não será encaminhado:');if(note===null)return;
- try{const {error}=await db.from('maintenance_requests').update({status:approval?'Não aprovada':'Não encaminhada',decision_notes:note}).eq('id',id);if(error)throw error;message('appMsg','Decisão registrada no histórico do pedido.','success');await loadMaintenanceRequests()}
+ try{if(approval){const row=await getMaintenanceRequest(id);if(row){const vehicle=vehiclesCache.find(v=>plateNorm(v.plate)===plateNorm(row.plate));if(vehicle){const {error:restoreError}=await db.from('vehicles').update({status:row.previous_vehicle_status||'Apto',maintenance_description:row.previous_maintenance_description||null,workshop_reason:row.previous_workshop_reason||null,status_updated_at:new Date().toISOString()}).eq('id',vehicle.id);if(restoreError)throw restoreError}}}const {error}=await db.from('maintenance_requests').update({status:approval?'Não aprovada':'Não encaminhada',decision_notes:note}).eq('id',id);if(error)throw error;message('appMsg','Decisão registrada no histórico do pedido.','success');await Promise.all([loadMaintenanceRequests(),loadFleet()])}
  catch(err){message('appMsg','Não foi possível registrar a decisão: '+err.message,'error')}
 }
 async function approveMaintenanceRequest(id,card){
