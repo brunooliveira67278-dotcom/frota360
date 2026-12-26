@@ -1021,8 +1021,8 @@ function durationLabel(ms){const days=Math.max(0,Math.floor(ms/86400000));const 
 function rankingTimeValue(value){if(!value)return null;const raw=String(value);if(/^\d{4}-\d{2}-\d{2}$/.test(raw)){const p=raw.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]).getTime()}const t=new Date(raw).getTime();return Number.isFinite(t)?t:null}
 function rankingTimeLabel(value){if(!value)return '—';const raw=String(value);if(/^\d{4}-\d{2}-\d{2}$/.test(raw)){const p=raw.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]).toLocaleDateString('pt-BR')}const t=new Date(raw);return Number.isFinite(t.getTime())?t.toLocaleString('pt-BR'):'—'}
 function buildDurationRanking(kind){
- const now=Date.now(),events=kind==='base'?baseEventsCache:workshopEventsCache,rows=[],byPlate={};
- for(const e of [...events].sort((a,b)=>new Date(a.event_at)-new Date(b.event_at))){const key=plateNorm(e.plate);if(!key)continue;(byPlate[key]||(byPlate[key]=[])).push(e)}
+ const now=Date.now(),baseRankingStart=new Date(2026,11,28).getTime(),events=kind==='base'?baseEventsCache:workshopEventsCache,rows=[],byPlate={};
+ for(const e of [...events].filter(e=>kind!=='base'||rankingTimeValue(e.event_at)>=baseRankingStart).sort((a,b)=>new Date(a.event_at)-new Date(b.event_at))){const key=plateNorm(e.plate);if(!key)continue;(byPlate[key]||(byPlate[key]=[])).push(e)}
  for(const [plate,list] of Object.entries(byPlate)){
   let start=null,total=0,active=false,entryAt=null,exitAt=null;
   for(const e of list){const t=rankingTimeValue(e.event_at);if(t===null)continue;if(e.event_type==='entrada'&&!active){start=t;entryAt=e.event_at;active=true}else if(e.event_type==='saida'&&active){total+=Math.max(0,t-start);exitAt=e.event_at;active=false;start=null}}
@@ -1043,7 +1043,7 @@ function buildDurationRanking(kind){
 }
 function showDurationRanking(kind){
  const rows=buildDurationRanking(kind),box=$('statusDurationRanking'),label=kind==='base'?'Na base':'Oficina';if(!box)return;box.dataset.kind=kind;
- box.innerHTML='<div class="bar"><h4>Veículos com maior permanência — '+label+'</h4><button type="button" class="secondary small-btn" data-export-duration="'+kind+'">Exportar ranking em PDF</button></div>'+(rows.length?rows.map((r,i)=>'<div class="history-row"><div><strong>'+(i+1)+'. '+escapeHtml(r.plate)+'</strong><div class="history-meta">Entrada: '+escapeHtml(rankingTimeLabel(r.entryAt))+' · Saída: '+(r.active?'Em andamento':escapeHtml(rankingTimeLabel(r.exitAt)))+' · '+(r.active?'Contagem em tempo real':'Permanência concluída')+'</div></div><span class="pill">'+durationLabel(r.total)+'</span></div>').join(''):'<p class="muted">Ainda não há histórico suficiente para montar este ranking.</p>')
+ box.innerHTML='<div class="bar"><h4>Veículos com maior permanência — '+label+'</h4><button type="button" class="secondary small-btn" data-export-duration="'+kind+'">Exportar ranking em PDF</button></div>'+(rows.length?rows.map((r,i)=>'<div class="history-row"><div><strong>'+(i+1)+'. '+escapeHtml(r.plate)+'</strong><div class="history-meta">Entrada: '+escapeHtml(rankingTimeLabel(r.entryAt))+' · Saída: '+(r.active?'Em andamento':escapeHtml(rankingTimeLabel(r.exitAt)))+' · '+(r.active?'Contagem em tempo real':'Permanência concluída')+'</div></div><span class="pill">'+durationLabel(r.total)+'</span></div>').join(''):'<p class="muted">'+(kind==='base'?'Nenhum veículo registrado na base a partir de 28/12/2026. O ranking começará a contar com os novos lançamentos.':'Ainda não há histórico suficiente para montar este ranking.')+'</p>')
 }
 async function exportDurationRankingPdf(kind){
  const rows=buildDurationRanking(kind),label=kind==='base'?'Na base':'Oficina';
