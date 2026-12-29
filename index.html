@@ -1138,6 +1138,26 @@ function vehicleEditor(v){
  return card;
 }
 function renderWorkshopTable(list){const wrap=document.createElement('div');wrap.className='fleet-table-wrap';const table=document.createElement('table');table.className='fleet-table';table.innerHTML='<thead><tr><th>VEÍCULO</th><th>OFICINA</th><th>DESCRIÇÃO DA MANUTENÇÃO</th><th>DATA DE ENVIO</th><th>RETIRADA OFICINA</th><th>LÍDER</th><th>SITUAÇÃO</th></tr></thead><tbody></tbody>';const body=table.querySelector('tbody');for(const v of list){const tr=document.createElement('tr');tr.innerHTML=`<td><strong>${escapeHtml(v.plate)}</strong></td><td>${escapeHtml(v.workshop_name||'Não informada')}</td><td>${escapeHtml(v.maintenance_description||v.workshop_reason||'—')}</td><td>${escapeHtml(v.sent_to_workshop_at||'—')}</td><td>${escapeHtml(v.workshop_return_at||'—')}</td><td>${escapeHtml(v.leader_name||managementOwner(v)||'—')}</td><td>${escapeHtml(normStatus(v))}</td>`;body.appendChild(tr)}wrap.appendChild(table);return wrap}
+async function registerWorkshopReturn(){
+ const plate=$('workshopReturnPlate').value.trim().toUpperCase(),workshop=$('workshopReturnName').value.trim(),date=$('workshopReturnDate').value,leader=$('workshopReturnLeader').value.trim(),reason=$('workshopReturnReason').value.trim(),btn=$('registerWorkshopReturnBtn');
+ if(!plate||!workshop||!date||!reason){message('appMsg','Preencha placa, oficina, data de entrada e motivo/serviço.','error');return}
+ const vehicle=vehiclesCache.find(v=>plateNorm(v.plate)===plateNorm(plate));
+ if(!vehicle){message('appMsg','Veículo não encontrado. Cadastre a placa na frota antes de registrar a entrada na oficina.','error');return}
+ if(normStatus(vehicle)==='Na oficina'){message('appMsg','Este veículo já consta como Na oficina. Registre a nova entrada depois de marcar a retirada/retorno e atualizar a situação para Apto.','error');return}
+ btn.disabled=true;btn.textContent='Registrando...';
+ try{
+  const next={status:'Na oficina',workshop_name:workshop,sent_to_workshop_at:date,workshop_return_at:null,maintenance_description:reason,workshop_reason:reason,leader_name:leader||vehicle.leader_name||null,status_updated_at:new Date().toISOString()};
+  const eventAt=new Date(date+'T12:00:00').toISOString();
+  const {error:eventError}=await db.from('vehicle_status_events').insert({vehicle_id:vehicle.id,plate:vehicle.plate,status:'Na oficina',event_type:'entrada',event_at:eventAt,reason});
+  if(eventError)throw eventError;
+  const {error:updateError}=await db.from('vehicles').update(next).eq('id',vehicle.id);
+  if(updateError)throw updateError;
+  await logVehicleChange(vehicle,vehicle.plate,'Nova entrada na oficina',{status:vehicle.status,workshop_name:vehicle.workshop_name,sent_to_workshop_at:vehicle.sent_to_workshop_at,workshop_return_at:vehicle.workshop_return_at,maintenance_description:vehicle.maintenance_description,workshop_reason:vehicle.workshop_reason},next,reason);
+  message('appMsg','Nova entrada do veículo '+vehicle.plate+' registrada. O histórico anterior foi preservado.','success');
+  await loadFleet();
+ }catch(err){message('appMsg','Não foi possível registrar a nova entrada: '+err.message,'error')}
+ finally{btn.disabled=false;btn.textContent='Registrar entrada na oficina'}
+}
 async function registerBaseVehicle(){
  const plate=$('baseVehiclePlate').value.trim().toUpperCase(),leader=$('baseVehicleLeader').value.trim(),reason=$('baseVehicleReason').value,photo=$('baseVehiclePhoto').files[0],request=$('baseWorkshopRequest').value.trim(),btn=$('registerBaseVehicleBtn');
  if(!plate||!leader||!reason||!photo){message('appMsg','Preencha placa, líder, motivo e foto.','error');return}if(reason==='Aguardando chamado oficina'&&!request){message('appMsg','Descreva o serviço ou chamado solicitado.','error');return}
@@ -1214,7 +1234,11 @@ async function renderVehicles(){
  if(registration.parentElement!==registrationHome)registrationHome.appendChild(registration);
  registration.open=false;
  $('vehicleRegistrationSummary').textContent='＋ Cadastrar veículo';
- if(fleetView==='oficina'){const note=document.createElement('div');note.className='status';note.textContent='Somente veículos com situação atual “Na oficina”. Cada veículo tem edição e motivo/serviço junto à sua identificação.';box.appendChild(note)}
+ if(fleetView==='oficina'){
+  const note=document.createElement('div');note.className='status';note.textContent='Aqui aparecem os veículos que estão atualmente na oficina. Para registrar uma nova passagem, use o formulário abaixo; o histórico das passagens anteriores será preservado.';box.appendChild(note);
+  const entry=document.createElement('div');entry.className='record';entry.innerHTML=`<h3>Registrar nova entrada na oficina</h3><p class="muted">Use quando um veículo já saiu da oficina e precisa retornar. A nova entrada será registrada como outra ocorrência no histórico.</p><div class="grid"><div class="field"><label>Placa do veículo *</label><input id="workshopReturnPlate" placeholder="Ex.: ABC1D23" autocomplete="off"></div><div class="field"><label>Oficina *</label><input id="workshopReturnName" placeholder="Nome da oficina"></div><div class="field"><label>Data de entrada *</label><input id="workshopReturnDate" type="date" value="${localDayKey(new Date())}"></div><div class="field"><label>Líder / responsável</label><input id="workshopReturnLeader" placeholder="Nome do responsável"></div><div class="field"><label>Motivo / serviço desta entrada *</label><textarea id="workshopReturnReason" placeholder="Descreva o novo defeito ou serviço"></textarea></div></div><button type="button" id="registerWorkshopReturnBtn">Registrar entrada na oficina</button>`;
+  box.appendChild(entry);$('registerWorkshopReturnBtn').addEventListener('click',registerWorkshopReturn);
+ }
  if(fleetView==='aguardando'){const note=document.createElement('div');note.className='status';note.textContent='Veículos aguardando aprovação. Ao aprovar e encaminhar para a oficina, altere a situação para “Na oficina”. Ao alterar a situação para “Na oficina”, eles sairão desta lista e passarão para a aba Oficina.';box.appendChild(note);const form=document.createElement('div');form.className='record';form.innerHTML=`<h3>Registrar veículo aguardando aprovação</h3><p class="muted">Informe a placa, o responsável, o serviço solicitado e uma foto do veículo.</p><div class="grid"><div class="field"><label>Placa / identificação *</label><input id="awaitPlate" placeholder="Ex.: ABC1D23"></div><div class="field"><label>Líder responsável *</label><input id="awaitLeader" placeholder="Nome do líder"></div><div class="field"><label>Foto do veículo *</label><input id="awaitPhoto" type="file" accept="image/*" capture="environment"></div><div class="field"><label>Serviço / chamado solicitado *</label><textarea id="awaitRequest" placeholder="Descreva o defeito ou serviço solicitado"></textarea></div></div><button type="button" id="registerAwaitingBtn">Registrar aguardando aprovação</button>`;box.appendChild(form);$('registerAwaitingBtn').addEventListener('click',registerAwaitingVehicle)}
  if(fleetView==='base'){ 
   const entry=document.createElement('div');
