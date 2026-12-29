@@ -91,7 +91,7 @@ async function addVehicleHistory(card,plate){
   const errors=[changes.error,workshop.error,base.error,requests.error].filter(Boolean);
   if(errors.length)throw errors[0];
   const events=[];
-  for(const x of changes.data||[])events.push({at:x.created_at,type:x.event_type,detail:x.reason||JSON.stringify(x.new_data||{}),source:'Alteração'});
+  for(const x of changes.data||[])events.push({at:x.created_at,type:x.event_type,detail:[x.reason?'Motivo: '+x.reason:'',x.previous_data?'Antes: '+JSON.stringify(x.previous_data):'',x.new_data?'Depois: '+JSON.stringify(x.new_data):''].filter(Boolean).join(' | '),source:'Alteração'});
   for(const x of workshop.data||[])events.push({at:x.event_at,type:(x.event_type==='entrada'?'Entrada na oficina':'Saída da oficina'),detail:x.reason||x.status||'',source:'Oficina'});
   for(const x of base.data||[])events.push({at:x.event_at,type:x.event_type==='entrada'?'Entrada na base':'Saída da base',detail:x.reason||x.previous_status||'',source:'Base'});
   for(const x of requests.data||[]){
