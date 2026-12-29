@@ -520,8 +520,19 @@ async function forwardMaintenanceRequest(id,card){
 }
 async function rejectMaintenanceRequest(id,approval){
  const note=prompt(approval?'Informe o motivo da não aprovação:':'Informe por que o pedido não será encaminhado:');if(note===null)return;
- try{if(approval){const row=await getMaintenanceRequest(id);if(row){const vehicle=vehiclesCache.find(v=>plateNorm(v.plate)===plateNorm(row.plate));if(vehicle){const {error:restoreError}=await db.from('vehicles').update({status:row.previous_vehicle_status||'Apto',maintenance_description:row.previous_maintenance_description||null,workshop_reason:row.previous_workshop_reason||null,status_updated_at:new Date().toISOString()}).eq('id',vehicle.id);if(restoreError)throw restoreError}}}const {error}=await db.from('maintenance_requests').update({status:approval?'Não aprovada':'Não encaminhada',decision_notes:note}).eq('id',id);if(error)throw error;message('appMsg','Decisão registrada no histórico do pedido.','success');await Promise.all([loadMaintenanceRequests(),loadFleet()])}
- catch(err){message('appMsg','Não foi possível registrar a decisão: '+err.message,'error')}
+ try{
+  const row=await getMaintenanceRequest(id);if(!row)return;
+  const vehicle=vehiclesCache.find(v=>plateNorm(v.plate)===plateNorm(row.plate)),previousStatus=vehicle?normStatus(vehicle):null;
+  if(approval&&vehicle){
+   const restored={status:row.previous_vehicle_status||'Apto',maintenance_description:row.previous_maintenance_description||null,workshop_reason:row.previous_workshop_reason||null,status_updated_at:new Date().toISOString()};
+   const {error:restoreError}=await db.from('vehicles').update(restored).eq('id',vehicle.id);if(restoreError)throw restoreError;
+   await logVehicleChange(vehicle,row.plate,'Restauração após não aprovação',{status:previousStatus},restored,note);
+  }
+  const nextStatus=approval?'Não aprovada':'Não encaminhada';
+  const {error}=await db.from('maintenance_requests').update({status:nextStatus,decision_notes:note}).eq('id',id);if(error)throw error;
+  await logVehicleChange(vehicle,row.plate,nextStatus,{status:previousStatus},{request_status:nextStatus},note);
+  message('appMsg','Decisão registrada no histórico do pedido.','success');await Promise.all([loadMaintenanceRequests(),loadFleet()]);
+ }catch(err){message('appMsg','Não foi possível registrar a decisão: '+err.message,'error')}
 }
 async function approveMaintenanceRequest(id,card){
  const workshop=card.querySelector('[data-workshop-name]')?.value.trim(),date=card.querySelector('[data-workshop-date]')?.value;
