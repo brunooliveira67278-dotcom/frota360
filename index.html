@@ -504,10 +504,10 @@ async function logVehicleChange(vehicle,plate,eventType,previousData,newData,rea
  if(error)throw error;
 }
 async function forwardMaintenanceRequest(id,card){
- const row=await getMaintenanceRequest(id);if(!row)return;
+ const waWindow=window.open('about:blank','_blank');
+ const row=await getMaintenanceRequest(id);if(!row){if(waWindow)waWindow.close();return}
  const phone=String(row.contact||'').replace(/\D/g,'');
  if(phone.length<10){message('appMsg','O contato informado na solicitação não contém um número válido com DDD. Corrija o contato do pedido antes de encaminhar.','error');return}
- const waWindow=window.open('about:blank','_blank');
  const msg='SOLICITAÇÃO DE MANUTENÇÃO DE BRUNO OLIVEIRA\nLíder: '+row.leader_name+'\nColaborador: '+row.employee_name+'\nContato: '+row.contact+'\nPlaca: '+row.plate+'\nKM: '+row.vehicle_km+'\nTipo: '+row.request_type+'\nManutenção: '+row.maintenance_description+'\nSolicitado em: '+new Date(row.requested_at).toLocaleString('pt-BR');
  try{
   const vehicle=vehiclesCache.find(v=>plateNorm(v.plate)===plateNorm(row.plate));
