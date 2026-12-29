@@ -76,8 +76,41 @@ function showVehicles(rows){
   '<div class="details"><div class="detail"><small>Empresa</small><strong>'+esc(v.company||'Águas do Rio')+'</strong></div><div class="detail"><small>Líder responsável</small><strong>'+esc(v.leader_name||'Não informado')+'</strong></div><div class="detail"><small>Grupo / classificação</small><strong>'+esc(group)+'</strong></div><div class="detail"><small>Oficina</small><strong>'+esc(v.workshop_name||'—')+'</strong></div><div class="detail"><small>Envio à oficina</small><strong>'+esc(v.sent_to_workshop_at?new Date(v.sent_to_workshop_at+'T12:00:00').toLocaleDateString('pt-BR'):'—')+'</strong></div><div class="detail"><small>Retirada da oficina</small><strong>'+esc(v.workshop_return_at?new Date(v.workshop_return_at+'T12:00:00').toLocaleDateString('pt-BR'):'—')+'</strong></div></div>'+
   ((v.maintenance_description||v.workshop_reason)?'<div class="status"><strong>Motivo / serviço:</strong> '+esc(v.maintenance_description||v.workshop_reason)+'</div>':'')+
   (v.status_updated_at?'<p class="muted">Última atualização: '+esc(new Date(v.status_updated_at).toLocaleString('pt-BR'))+'</p>':'');
-  box.appendChild(card);addCrlvAccess(card,v.plate);
+  box.appendChild(card);addCrlvAccess(card,v.plate);addVehicleHistory(card,v.plate);
  }
+}
+async function addVehicleHistory(card,plate){
+ const panel=document.createElement('section');panel.className='status';panel.innerHTML='<strong>Histórico completo do veículo</strong><p class="muted">Carregando movimentações e alterações...</p>';card.appendChild(panel);
+ try{
+  const [changes,workshop,base,requests]=await Promise.all([
+   db.from('vehicle_change_history').select('event_type,previous_data,new_data,reason,created_at').eq('plate',plate).order('created_at',{ascending:false}),
+   db.from('vehicle_status_events').select('status,event_type,event_at,reason').eq('plate',plate).order('event_at',{ascending:false}),
+   db.from('vehicle_base_events').select('event_type,event_at,reason,previous_status').eq('plate',plate).order('event_at',{ascending:false}),
+   db.from('maintenance_requests').select('status,requested_at,forwarded_at,decision_notes,maintenance_description,request_type').eq('plate',plate).order('requested_at',{ascending:false})
+  ]);
+  const errors=[changes.error,workshop.error,base.error,requests.error].filter(Boolean);
+  if(errors.length)throw errors[0];
+  const events=[];
+  for(const x of changes.data||[])events.push({at:x.created_at,type:x.event_type,detail:x.reason||JSON.stringify(x.new_data||{}),source:'Alteração'});
+  for(const x of workshop.data||[])events.push({at:x.event_at,type:(x.event_type==='entrada'?'Entrada na oficina':'Saída da oficina'),detail:x.reason||x.status||'',source:'Oficina'});
+  for(const x of base.data||[])events.push({at:x.event_at,type:x.event_type==='entrada'?'Entrada na base':'Saída da base',detail:x.reason||x.previous_status||'',source:'Base'});
+  for(const x of requests.data||[]){
+   events.push({at:x.requested_at,type:'Solicitação de manutenção — '+(x.status||'Recebida'),detail:(x.request_type||'')+' · '+(x.maintenance_description||''),source:'Solicitação'});
+   if(x.forwarded_at)events.push({at:x.forwarded_at,type:'Encaminhamento da solicitação',detail:x.decision_notes||'Encaminhada para análise',source:'Solicitação'});
+  }
+  events.sort((a,b)=>new Date(b.at||0)-new Date(a.at||0));
+  const esc=s=>String(s??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const date=x=>x?new Date(x).toLocaleString('pt-BR'):'Data não informada';
+  panel.innerHTML='<div class="vehicle-top"><strong>Histórico completo do veículo</strong><span class="muted">'+events.length+' registro(s)</span></div>';
+  if(!events.length){panel.innerHTML+='<p class="muted">Ainda não há movimentações registradas para esta placa.</p>';return}
+  const list=document.createElement('div');list.style.cssText='display:grid;gap:9px;margin-top:10px';
+  for(const e of events){const item=document.createElement('div');item.style.cssText='padding:10px;border:1px solid #dce6eb;border-radius:9px;background:#fff';item.innerHTML='<strong>'+esc(e.type)+'</strong><div class="muted">'+esc(date(e.at))+' · '+esc(e.source)+'</div><div>'+esc(e.detail||'Sem observação')+'</div>';list.appendChild(item)}
+  panel.appendChild(list);
+  const actions=document.createElement('div');actions.className='actions';actions.style.marginTop='12px';
+  const pdf=document.createElement('button');pdf.type='button';pdf.className='secondary';pdf.textContent='Visualizar / salvar PDF';pdf.addEventListener('click',()=>{const w=window.open('','_blank');if(!w)return;w.document.write('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Histórico '+esc(plate)+'</title><style>body{font:14px Arial;padding:24px;color:#183244}h1{color:#062b49}.item{border:1px solid #dce6eb;padding:12px;margin:10px 0;border-radius:8px}.muted{color:#627786;font-size:12px}</style><h1>Histórico do veículo '+esc(plate)+'</h1>'+events.map(e=>'<div class="item"><strong>'+esc(e.type)+'</strong><p class="muted">'+esc(date(e.at))+' · '+esc(e.source)+'</p><p>'+esc(e.detail||'Sem observação')+'</p></div>').join('')+'</html>');w.document.close();w.focus();w.print()});
+  const excel=document.createElement('button');excel.type='button';excel.textContent='Exportar Excel';excel.addEventListener('click',async()=>{try{if(!window.XLSX){await new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';sc.onload=resolve;sc.onerror=reject;document.head.appendChild(sc)})}const wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(events.map(e=>({Data:date(e.at),Tipo:e.type,Origem:e.source,Detalhes:e.detail||''})));XLSX.utils.book_append_sheet(wb,ws,'Historico');XLSX.writeFile(wb,'historico_'+plate+'.xlsx')}catch(err){alert('Não foi possível gerar o Excel: '+(err.message||'erro desconhecido'))}});
+  actions.append(pdf,excel);panel.appendChild(actions);
+ }catch(err){panel.innerHTML='<strong>Histórico completo do veículo</strong><p class="muted">Não foi possível carregar o histórico. Confira se o SQL vehicle_change_history foi executado no Supabase. '+String(err.message||err)+'</p>'}
 }
 async function runSearch(term){
  const query=plateKey(term);if(!query)throw new Error('Digite uma placa para consultar.');
