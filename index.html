@@ -501,7 +501,8 @@ function renderMaintenanceRequests(rows){
 async function getMaintenanceRequest(id){const {data,error}=await db.from('maintenance_requests').select('*').eq('id',id).single();if(error){message('appMsg','Não foi possível abrir o pedido: '+error.message,'error');return null}return data}
 async function logVehicleChange(vehicle,plate,eventType,previousData,newData,reason){
  const {error}=await db.from('vehicle_change_history').insert({vehicle_id:vehicle?.id||null,plate,event_type:eventType,previous_data:previousData||null,new_data:newData||null,reason:reason||null,changed_by:currentUser?.id||null});
- if(error)throw error;
+ if(error){console.warn('Histórico detalhado indisponível; execute supabase/vehicle_change_history.sql:',error.message);return false}
+ return true;
 }
 async function forwardMaintenanceRequest(id,card){
  const waWindow=window.open('about:blank','_blank');
