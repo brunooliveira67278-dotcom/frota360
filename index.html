@@ -536,7 +536,17 @@ async function rejectMaintenanceRequest(id,approval){
   const nextStatus=approval?'Não aprovada':'Não encaminhada';
   const {error}=await db.from('maintenance_requests').update({status:nextStatus,decision_notes:note}).eq('id',id);if(error)throw error;
   await logVehicleChange(vehicle,row.plate,nextStatus,{status:previousStatus},{request_status:nextStatus},note);
-  message('appMsg','Decisão registrada no histórico do pedido.','success');await Promise.all([loadMaintenanceRequests(),loadFleet()]);
+  if(approval){
+   const destination=prompt('Informe o WhatsApp que receberá o aviso de reprovação (com DDD).');
+   if(destination!==null){
+    let phone=String(destination).replace(/\\D/g,'');if(phone.length===10||phone.length===11)phone='55'+phone;
+    if(/^55[1-9][0-9][0-9]{8,9}$/.test(phone)){
+     const msg='RETORNO DA SOLICITAÇÃO DE MANUTENÇÃO\\nPlaca: '+row.plate+'\\nColaborador: '+row.employee_name+'\\nSolicitação: '+row.maintenance_description+'\\nStatus: NÃO APROVADA\\nMotivo: '+note+'\\nEm caso de dúvidas, entre em contato com a administração da frota.';
+     window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank','noopener');
+    }else message('appMsg','Reprovação registrada, mas o número informado é inválido. Você pode comunicar manualmente pelo WhatsApp.','error');
+   }
+  }
+  message('appMsg',approval?'Não aprovação registrada. Aviso de WhatsApp preparado quando informado o destino.':'Decisão registrada no histórico do pedido.','success');await Promise.all([loadMaintenanceRequests(),loadFleet()]);
  }catch(err){message('appMsg','Não foi possível registrar a decisão: '+err.message,'error')}
 }
 async function approveMaintenanceRequest(id,card){
@@ -1499,3 +1509,22 @@ else{hide('publicView');hide('maintenancePublicView');db.auth.getSession().then(
 </script>
 </body>
 </html>
+
+<style>
+/* Ajuste compacto do painel administrativo */
+#adminArea>.panel{padding:18px;border-radius:16px}
+#adminArea>.panel>h2{font-size:20px}
+.admin-shell{grid-template-columns:205px minmax(0,1fr);gap:16px;margin-top:16px}
+.admin-sidebar{padding:10px;gap:5px;border-radius:14px}
+.admin-sidebar button{padding:9px 10px;gap:9px;border-radius:9px}
+.admin-sidebar .nav-icon{width:29px;height:29px;flex-basis:29px;font-size:17px}
+#tab-fleet .dashboard-kpis{gap:10px;margin-bottom:12px}
+#tab-fleet .dashboard-kpis .fleet-kpi{min-height:125px;padding:13px;border-radius:13px}
+#tab-fleet .dashboard-kpis .counter{font-size:28px}
+#tab-fleet .record{padding:12px;border-radius:12px}
+#tab-fleet .fleet-motion{min-height:100px;padding:14px 18px}
+#tab-history,#tab-users{min-height:0;padding:16px;border-radius:13px}
+#tab-users .history-row{padding:11px 6px}
+#adminArea button{font-size:13px}
+@media(max-width:760px){.admin-shell{grid-template-columns:minmax(0,1fr)}}
+</style>
