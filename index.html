@@ -505,24 +505,28 @@ async function logVehicleChange(vehicle,plate,eventType,previousData,newData,rea
  return true;
 }
 async function forwardMaintenanceRequest(id,card){
- const destination=prompt('Informe o WhatsApp de destino para encaminhar esta solicitação (com DDD).\nExemplo: 21999999999');
+ const destination=prompt('Informe o WhatsApp de destino para encaminhar esta solicitação (com DDD).\\nExemplo: 21999999999');
  if(destination===null)return;
- let phone=String(destination).replace(/\D/g,'');
+ let phone=String(destination).replace(/\\D/g,'');
  if(phone.length===10||phone.length===11)phone='55'+phone;
  if(!/^55[1-9][0-9][0-9]{8,9}$/.test(phone)){
   message('appMsg','Número de destino inválido. Informe DDD + número (ex.: 21999999999) ou o número completo com 55.','error');return;
  }
- const row=await getMaintenanceRequest(id);if(!row)return;
- const msg='SOLICITAÇÃO DE MANUTENÇÃO DE BRUNO OLIVEIRA\nLíder: '+row.leader_name+'\nColaborador: '+row.employee_name+'\nContato do solicitante: '+row.contact+'\nPlaca: '+row.plate+'\nKM: '+row.vehicle_km+'\nTipo: '+row.request_type+'\nManutenção: '+row.maintenance_description+'\nSolicitado em: '+new Date(row.requested_at).toLocaleString('pt-BR');
- const waUrl='https://wa.me/'+phone+'?text='+encodeURIComponent(msg);
- window.open(waUrl,'_blank','noopener');
+ // Abre a aba durante o clique do administrador, antes de qualquer operação assíncrona,
+ // evitando que o navegador bloqueie a janela do WhatsApp como pop-up.
+ const waWindow=window.open('about:blank','_blank');
+ if(!waWindow){message('appMsg','O navegador bloqueou a abertura do WhatsApp. Permita pop-ups para este site e tente novamente.','error');return}
  try{
+  const row=await getMaintenanceRequest(id);if(!row){waWindow.close();return}
+  const msg='SOLICITAÇÃO DE MANUTENÇÃO DE BRUNO OLIVEIRA\\nLíder: '+row.leader_name+'\\nColaborador: '+row.employee_name+'\\nContato do solicitante: '+row.contact+'\\nPlaca: '+row.plate+'\\nKM: '+row.vehicle_km+'\\nTipo: '+row.request_type+'\\nManutenção: '+row.maintenance_description+'\\nSolicitado em: '+new Date(row.requested_at).toLocaleString('pt-BR');
+  waWindow.location.href='https://wa.me/'+phone+'?text='+encodeURIComponent(msg);
   const vehicle=vehiclesCache.find(v=>plateNorm(v.plate)===plateNorm(row.plate));
   const {error}=await db.from('maintenance_requests').update({status:'Aguardando aprovação',forwarded_to:phone,forwarded_at:new Date().toISOString(),previous_vehicle_status:vehicle?normStatus(vehicle):null,previous_maintenance_description:vehicle?.maintenance_description||null,previous_workshop_reason:vehicle?.workshop_reason||null}).eq('id',id);if(error)throw error;
   if(vehicle){const next={status:'Aguardando aprovação',maintenance_description:row.maintenance_description,workshop_reason:row.maintenance_description,status_updated_at:new Date().toISOString()};const {error:ve}=await db.from('vehicles').update(next).eq('id',vehicle.id);if(ve)throw ve;await logVehicleChange(vehicle,row.plate,'Encaminhado para aprovação',{status:vehicle.status,maintenance_description:vehicle.maintenance_description,workshop_reason:vehicle.workshop_reason},next,'Solicitação de manutenção #'+id)}else await logVehicleChange(null,row.plate,'Solicitação encaminhada sem veículo cadastrado',null,{status:'Aguardando aprovação'},'Solicitação de manutenção #'+id)
   message('appMsg',vehicle?'WhatsApp aberto para '+phone+'. Pedido registrado como Aguardando aprovação.':'WhatsApp aberto para '+phone+'. Atenção: a placa não foi localizada no cadastro da frota.','success');await Promise.all([loadMaintenanceRequests(),loadFleet()]);
- }catch(err){message('appMsg','O WhatsApp foi aberto para '+phone+', mas houve erro ao atualizar o pedido no sistema: '+err.message,'error')}
+ }catch(err){try{waWindow.close()}catch(e){}message('appMsg','Não foi possível concluir o encaminhamento: '+err.message,'error')}
 }
+
 async function rejectMaintenanceRequest(id,approval){
  const note=prompt(approval?'Informe o motivo da não aprovação:':'Informe por que o pedido não será encaminhado:');if(note===null)return;
  try{
