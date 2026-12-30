@@ -505,9 +505,9 @@ async function logVehicleChange(vehicle,plate,eventType,previousData,newData,rea
  return true;
 }
 async function forwardMaintenanceRequest(id,card){
- const destination=prompt('Informe o WhatsApp de destino para encaminhar esta solicitação (com DDD).\\nExemplo: 21999999999');
+ const destination=prompt('Informe o WhatsApp de destino para encaminhar esta solicitação (com DDD).\nExemplo: 21999999999');
  if(destination===null)return;
- let phone=String(destination).replace(/\\D/g,'');
+ let phone=String(destination).replace(/\D/g,'');
  if(phone.length===10||phone.length===11)phone='55'+phone;
  if(!/^55[1-9][0-9][0-9]{8,9}$/.test(phone)){
   message('appMsg','Número de destino inválido. Informe DDD + número (ex.: 21999999999) ou o número completo com 55.','error');return;
@@ -518,7 +518,7 @@ async function forwardMaintenanceRequest(id,card){
  if(!waWindow){message('appMsg','O navegador bloqueou a abertura do WhatsApp. Permita pop-ups para este site e tente novamente.','error');return}
  try{
   const row=await getMaintenanceRequest(id);if(!row){waWindow.close();return}
-  const msg='SOLICITAÇÃO DE MANUTENÇÃO DE BRUNO OLIVEIRA\\nLíder: '+row.leader_name+'\\nColaborador: '+row.employee_name+'\\nContato do solicitante: '+row.contact+'\\nPlaca: '+row.plate+'\\nKM: '+row.vehicle_km+'\\nTipo: '+row.request_type+'\\nManutenção: '+row.maintenance_description+'\\nSolicitado em: '+new Date(row.requested_at).toLocaleString('pt-BR');
+  const msg='SOLICITAÇÃO DE MANUTENÇÃO DE BRUNO OLIVEIRA\nLíder: '+row.leader_name+'\nColaborador: '+row.employee_name+'\nContato do solicitante: '+row.contact+'\nPlaca: '+row.plate+'\nKM: '+row.vehicle_km+'\nTipo: '+row.request_type+'\nManutenção: '+row.maintenance_description+'\nSolicitado em: '+new Date(row.requested_at).toLocaleString('pt-BR');
   waWindow.location.href='https://wa.me/'+phone+'?text='+encodeURIComponent(msg);
   const vehicle=vehiclesCache.find(v=>plateNorm(v.plate)===plateNorm(row.plate));
   const {error}=await db.from('maintenance_requests').update({status:'Aguardando aprovação',forwarded_to:phone,forwarded_at:new Date().toISOString(),previous_vehicle_status:vehicle?normStatus(vehicle):null,previous_maintenance_description:vehicle?.maintenance_description||null,previous_workshop_reason:vehicle?.workshop_reason||null}).eq('id',id);if(error)throw error;
