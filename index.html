@@ -489,13 +489,20 @@ async function loadMaintenanceRequests(){
  catch(err){box.innerHTML='<div class="status error">Não foi possível carregar os pedidos: '+escapeHtml(err.message)+'. Execute o SQL da tabela de solicitações no Supabase.</div>'}
 }
 function renderMaintenanceRequests(rows){
- const box=$('maintenanceRequestsList');if(!box)return;const pendingCount=(rows||[]).filter(r=>['Recebida','Aguardando aprovação'].includes(r.status||'Recebida')).length;const count=$('maintenancePendingCount');if(count)count.textContent=String(pendingCount);
+ const box=$('maintenanceRequestsList');if(!box)return;
+ const pendingCount=(rows||[]).filter(r=>['Recebida','Encaminhada','Aguardando aprovação'].includes(r.status||'Recebida')).length;
+ const count=$('maintenancePendingCount');if(count)count.textContent=String(pendingCount);
  if(!rows.length){box.innerHTML='<p class="muted">Nenhum pedido de manutenção recebido até o momento.</p>';return}
  box.innerHTML=rows.map(r=>{
-  const date=r.requested_at?new Date(r.requested_at).toLocaleString('pt-BR'):'—',status=r.status||'Recebida',pending=status==='Recebida',awaiting=status==='Aguardando aprovação',done=status==='Aprovada - Oficina'||status==='Não aprovada'||status==='Não encaminhada';
-  return '<article class="record maintenance-request-card" data-maintenance-request="'+escapeHtml(r.id)+'"><div class="bar"><div><h3>'+escapeHtml(r.plate)+' · '+escapeHtml(r.request_type)+'</h3><span class="pill '+(awaiting?'pending':done?'good':'')+'">'+escapeHtml(status)+'</span></div><span class="muted">'+escapeHtml(date)+'</span></div><div class="grid"><div><strong>Líder:</strong> '+escapeHtml(r.leader_name)+'</div><div><strong>Colaborador:</strong> '+escapeHtml(r.employee_name)+'</div><div><strong>Contato:</strong> '+escapeHtml(r.contact)+'</div><div><strong>KM:</strong> '+escapeHtml(Number(r.vehicle_km||0).toLocaleString('pt-BR'))+'</div></div><p><strong>Manutenção solicitada:</strong><br>'+escapeHtml(r.maintenance_description)+'</p>'+(r.forwarded_to?'<p class="muted"><strong>Encaminhado para:</strong> '+escapeHtml(r.forwarded_to)+' · '+escapeHtml(r.forwarded_at?new Date(r.forwarded_at).toLocaleString('pt-BR'):'')+'</p>':'')+(r.decision_notes?'<p class="muted"><strong>Observação:</strong> '+escapeHtml(r.decision_notes)+'</p>':'')+
-  (pending?'<p class="muted">O encaminhamento será enviado ao contato informado pelo líder: '+escapeHtml(r.contact||'Contato não informado')+'.</p><div class="bar"><button type="button" data-forward-request="'+escapeHtml(r.id)+'">Encaminhar pelo WhatsApp</button><button type="button" class="secondary" data-reject-request="'+escapeHtml(r.id)+'">Não encaminhar</button></div>':
-  awaiting?'<div class="grid"><div class="field"><label>Oficina / local de atendimento *</label><input data-workshop-name placeholder="Nome da oficina"></div><div class="field"><label>Data de entrada na oficina *</label><input data-workshop-date type="date" value="'+new Date().toISOString().slice(0,10)+'"></div></div><div class="bar"><button type="button" data-approve-request="'+escapeHtml(r.id)+'">Aprovação recebida — colocar na Oficina</button><button type="button" class="secondary" data-reject-approval="'+escapeHtml(r.id)+'">Registrar não aprovação</button></div>':'')+'</article>';
+  const date=r.requested_at?new Date(r.requested_at).toLocaleString('pt-BR'):'—',status=r.status||'Recebida';
+  const pending=status==='Recebida',forwarded=status==='Encaminhada',awaiting=status==='Aguardando aprovação';
+  const done=status==='Aprovada - Oficina'||status==='Não aprovada'||status==='Não encaminhada';
+  const actionButtons=pending
+   ?'<div class="bar"><button type="button" data-forward-request="'+escapeHtml(r.id)+'">Encaminhar pelo WhatsApp</button><button type="button" class="secondary" data-reject-request="'+escapeHtml(r.id)+'">Não encaminhar</button></div>'
+   :((forwarded||awaiting)
+    ?'<div class="grid"><div class="field"><label>Oficina / local de atendimento *</label><input data-workshop-name placeholder="Nome da oficina"></div><div class="field"><label>Data de entrada na oficina *</label><input data-workshop-date type="date" value="'+new Date().toISOString().slice(0,10)+'"></div></div><div class="bar"><button type="button" data-approve-request="'+escapeHtml(r.id)+'">Enviar pra oficina</button><button type="button" class="secondary" data-reject-approval="'+escapeHtml(r.id)+'">Recusar solicitação</button><button type="button" class="danger" data-delete-request="'+escapeHtml(r.id)+'">Excluir chamado</button></div>'
+    :'');
+  return '<article class="record maintenance-request-card" data-maintenance-request="'+escapeHtml(r.id)+'"><div class="bar"><div><h3>'+escapeHtml(r.plate)+' · '+escapeHtml(r.request_type)+'</h3><span class="pill '+((forwarded||awaiting)?'pending':done?'good':'')+'">'+escapeHtml(status)+'</span></div><span class="muted">'+escapeHtml(date)+'</span></div><div class="grid"><div><strong>Líder:</strong> '+escapeHtml(r.leader_name)+'</div><div><strong>Colaborador:</strong> '+escapeHtml(r.employee_name)+'</div><div><strong>Contato:</strong> '+escapeHtml(r.contact)+'</div><div><strong>KM:</strong> '+escapeHtml(Number(r.vehicle_km||0).toLocaleString('pt-BR'))+'</div></div><p><strong>Manutenção solicitada:</strong><br>'+escapeHtml(r.maintenance_description)+'</p>'+(r.forwarded_at?'<p class="muted"><strong>Encaminhado em:</strong> '+escapeHtml(new Date(r.forwarded_at).toLocaleString('pt-BR'))+'</p>':'')+(r.forwarded_to?'<p class="muted"><strong>Encaminhado para:</strong> '+escapeHtml(r.forwarded_to)+'</p>':'')+(r.decision_notes?'<p class="muted"><strong>Observação:</strong> '+escapeHtml(r.decision_notes)+'</p>':'')+actionButtons+'</article>';
  }).join('');
 }
 async function getMaintenanceRequest(id){const {data,error}=await db.from('maintenance_requests').select('*').eq('id',id).single();if(error){message('appMsg','Não foi possível abrir o pedido: '+error.message,'error');return null}return data}
@@ -505,17 +512,14 @@ async function logVehicleChange(vehicle,plate,eventType,previousData,newData,rea
  return true;
 }
 async function forwardMaintenanceRequest(id,card){
- // Abre o seletor de destinatário do WhatsApp com a solicitação já preenchida.
+ // Abre o WhatsApp com a solicitação preenchida e registra o encaminhamento no painel.
  const waWindow=window.open('about:blank','_blank');
  if(!waWindow){message('appMsg','O navegador bloqueou a abertura do WhatsApp. Permita pop-ups para este site e tente novamente.','error');return}
  try{
   const row=await getMaintenanceRequest(id);
-  if(!row){waWindow.close();message('appMsg','Não foi possível carregar os dados da solicitação.','error');return}
+  if(!row){waWindow.close();return}
   let vehicleInfo={};
-  try{
-   const {data}=await db.from('vehicles').select('workshop_name,sent_to_workshop_at').eq('plate',row.plate).maybeSingle();
-   if(data)vehicleInfo=data;
-  }catch(vehicleLookupError){}
+  try{const {data}=await db.from('vehicles').select('workshop_name,sent_to_workshop_at').eq('plate',row.plate).maybeSingle();if(data)vehicleInfo=data}catch(vehicleLookupError){}
   const workshop=row.workshop_name||vehicleInfo.workshop_name||'';
   const entryDate=row.workshop_entry_date||row.sent_to_workshop_at||vehicleInfo.sent_to_workshop_at||'';
   const formattedDate=entryDate?(String(entryDate).includes('T')?new Date(entryDate).toLocaleDateString('pt-BR'):new Date(String(entryDate)+'T12:00:00').toLocaleDateString('pt-BR')):'';
@@ -531,11 +535,23 @@ async function forwardMaintenanceRequest(id,card){
    '*MANUTENÇÃO COMUM OU SINISTRO:* '+(row.request_type||'')
   ].join(String.fromCharCode(10));
   waWindow.location.href='https://wa.me/?text='+encodeURIComponent(msg);
-  message('appMsg','WhatsApp aberto com a solicitação já preenchida. Escolha o contato ou grupo e pressione Enviar.','success');
+  const {error}=await db.from('maintenance_requests').update({status:'Encaminhada',forwarded_at:new Date().toISOString()}).eq('id',id);
+  if(error)throw error;
+  message('appMsg','WhatsApp aberto com a mensagem pronta. O chamado foi atualizado no painel.','success');
+  await loadMaintenanceRequests();
  }catch(err){
   try{waWindow.close()}catch(closeError){}
-  message('appMsg','Não foi possível preparar a mensagem: '+err.message,'error');
+  message('appMsg','Não foi possível concluir o encaminhamento: '+err.message,'error');
  }
+}
+async function deleteMaintenanceRequest(id){
+ if(!confirm('Tem certeza de que deseja excluir este chamado? Esta ação não poderá ser desfeita.'))return;
+ try{
+  const {error}=await db.from('maintenance_requests').delete().eq('id',id);
+  if(error)throw error;
+  message('appMsg','Chamado excluído do painel.','success');
+  await loadMaintenanceRequests();
+ }catch(err){message('appMsg','Não foi possível excluir o chamado: '+err.message,'error')}
 }
 
 async function rejectMaintenanceRequest(id,approval){
@@ -1423,7 +1439,7 @@ async function loadUsers(){const box=$('usersList');if(!box)return;box.textConte
 /* EVENTOS */
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();hide('loginMsg');const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){message('loginMsg','Não foi possível entrar: '+error.message,'error');return}await showApp(data.session)});
 $('logoutBtn').addEventListener('click',async()=>{if(fleetChannel)await db.removeChannel(fleetChannel);await db.auth.signOut();location.reload()});
-$('publicForm').addEventListener('submit',submitPublicForm);$('maintenancePublicForm').addEventListener('submit',submitMaintenanceRequest);$('refreshMaintenanceRequests').addEventListener('click',loadMaintenanceRequests);$('maintenanceRequestsCard').addEventListener('click',()=>{const panel=$('maintenanceRequestsPanel'),open=panel.classList.contains('hidden');panel.classList.toggle('hidden',!open);$('maintenanceRequestsCard').setAttribute('aria-expanded',String(open));if(open)panel.scrollIntoView({behavior:'smooth',block:'start'});});$('maintenanceRequestsList').addEventListener('click',e=>{const f=e.target.closest('[data-forward-request]');if(f){forwardMaintenanceRequest(f.dataset.forwardRequest,f.closest('[data-maintenance-request]'));return}const a=e.target.closest('[data-approve-request]');if(a){approveMaintenanceRequest(a.dataset.approveRequest,a.closest('[data-maintenance-request]'));return}const r=e.target.closest('[data-reject-request]');if(r){rejectMaintenanceRequest(r.dataset.rejectRequest,false);return}const d=e.target.closest('[data-reject-approval]');if(d)rejectMaintenanceRequest(d.dataset.rejectApproval,true)});$('refreshHistory').addEventListener('click',loadHistory);
+$('publicForm').addEventListener('submit',submitPublicForm);$('maintenancePublicForm').addEventListener('submit',submitMaintenanceRequest);$('refreshMaintenanceRequests').addEventListener('click',loadMaintenanceRequests);$('maintenanceRequestsCard').addEventListener('click',()=>{const panel=$('maintenanceRequestsPanel'),open=panel.classList.contains('hidden');panel.classList.toggle('hidden',!open);$('maintenanceRequestsCard').setAttribute('aria-expanded',String(open));if(open)panel.scrollIntoView({behavior:'smooth',block:'start'});});$('maintenanceRequestsList').addEventListener('click',e=>{const f=e.target.closest('[data-forward-request]');if(f){forwardMaintenanceRequest(f.dataset.forwardRequest,f.closest('[data-maintenance-request]'));return}const a=e.target.closest('[data-approve-request]');if(a){approveMaintenanceRequest(a.dataset.approveRequest,a.closest('[data-maintenance-request]'));return}const r=e.target.closest('[data-reject-request]');if(r){rejectMaintenanceRequest(r.dataset.rejectRequest,false);return}const d=e.target.closest('[data-reject-approval]');if(d){rejectMaintenanceRequest(d.dataset.rejectApproval,true);return}const x=e.target.closest('[data-delete-request]');if(x)deleteMaintenanceRequest(x.dataset.deleteRequest)});$('refreshHistory').addEventListener('click',loadHistory);
 $('refreshAudit')?.addEventListener('click',loadAudit);
 $('auditSearch')?.addEventListener('input',()=>loadAudit());$('refreshFleet').addEventListener('click',loadFleet);$('vehicleForm').addEventListener('submit',registerVehicle);
 $('vehicleInitialStatus').addEventListener('change',()=>{const required=$('vehicleInitialStatus').value!=='Apto';$('vehicleServiceField').style.display=required?'block':'none';$('vehicleService').required=required;$('vehicleServiceLabel').textContent=$('vehicleInitialStatus').value==='Na oficina'?'Motivo / serviço da oficina *':'Serviço / chamado aguardando *';});
