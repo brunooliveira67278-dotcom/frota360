@@ -505,22 +505,30 @@ async function logVehicleChange(vehicle,plate,eventType,previousData,newData,rea
  return true;
 }
 async function forwardMaintenanceRequest(id,card){
- // Abre o WhatsApp Web e prepara a solicitação para colar no contato ou grupo escolhido.
+ // Abre o WhatsApp Web e prepara a solicitação salva no formato solicitado.
  const waWindow=window.open('https://web.whatsapp.com/','_blank');
  if(!waWindow){message('appMsg','O navegador bloqueou a abertura do WhatsApp Web. Permita pop-ups para este site e tente novamente.','error');return}
  try{
   const row=await getMaintenanceRequest(id);
   if(!row){message('appMsg','WhatsApp Web aberto, mas não foi possível carregar os dados da solicitação.','error');return}
+  let vehicleInfo={};
+  try{
+   const {data}=await db.from('vehicles').select('workshop_name,sent_to_workshop_at').eq('plate',row.plate).maybeSingle();
+   if(data)vehicleInfo=data;
+  }catch(vehicleLookupError){}
+  const workshop=row.workshop_name||vehicleInfo.workshop_name||'';
+  const entryDate=row.workshop_entry_date||row.sent_to_workshop_at||vehicleInfo.sent_to_workshop_at||'';
+  const formattedDate=entryDate?(String(entryDate).includes('T')?new Date(entryDate).toLocaleDateString('pt-BR'):new Date(String(entryDate)+'T12:00:00').toLocaleDateString('pt-BR')):'';
   const msg=[
-   'SOLICITAÇÃO DE MANUTENÇÃO DE BRUNO OLIVEIRA',
-   'Líder: '+(row.leader_name||'—'),
-   'Colaborador: '+(row.employee_name||'—'),
-   'Contato do solicitante: '+(row.contact||'—'),
-   'Placa: '+(row.plate||'—'),
-   'KM: '+(row.vehicle_km??'—'),
-   'Tipo: '+(row.request_type||'—'),
-   'Manutenção: '+(row.maintenance_description||'—'),
-   'Solicitado em: '+(row.requested_at?new Date(row.requested_at).toLocaleString('pt-BR'):'—')
+   '*NOME DO LÍDER:* '+(row.leader_name||''),
+   '*NOME COMPLETO DO COLABORADOR:* '+(row.employee_name||''),
+   '*CONTATO:* '+(row.contact||''),
+   '*PLACA DO VEÍCULO:* '+(row.plate||''),
+   '*KM DO VEÍCULO:* '+(row.vehicle_km??''),
+   '*OFICINA:* '+workshop,
+   '*QUAL MANUTENÇÃO DEVE SER REALIZADA* '+(row.maintenance_description||''),
+   '*DATA DA ENTRADA EM OFICINA:* '+formattedDate,
+   '*MANUTENÇÃO COMUM OU SINISTRO:* '+(row.request_type||'')
   ].join(String.fromCharCode(10));
   let copied=false;
   try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(msg);copied=true}}catch(copyError){}
@@ -532,9 +540,9 @@ async function forwardMaintenanceRequest(id,card){
    area.remove();
   }
   if(copied){
-   message('appMsg','Mensagem completa copiada. No WhatsApp Web, escolha o contato ou grupo, clique na caixa de mensagem e pressione Ctrl+V para colar.','success');
+   message('appMsg','Solicitação copiada no formato solicitado. No WhatsApp Web, escolha o contato ou grupo, clique na caixa de mensagem e pressione Ctrl + V para colar.','success');
   }else{
-   message('appMsg','O WhatsApp Web foi aberto, mas o navegador bloqueou a cópia automática. Tente novamente ou copie os dados da solicitação pelo painel.','error');
+   message('appMsg','O WhatsApp Web foi aberto, mas o navegador bloqueou a cópia automática da solicitação.','error');
   }
  }catch(err){message('appMsg','WhatsApp Web aberto, mas não foi possível preparar a mensagem: '+err.message,'error')}
 }
