@@ -72,3 +72,18 @@ grant select, update on public.maintenance_requests to authenticated;
 alter table public.maintenance_requests add column if not exists previous_vehicle_status text;
 alter table public.maintenance_requests add column if not exists previous_maintenance_description text;
 alter table public.maintenance_requests add column if not exists previous_workshop_reason text;
+
+-- Permitir que somente administradores autenticados excluam chamados.
+drop policy if exists "Admins can delete maintenance requests" on public.maintenance_requests;
+create policy "Admins can delete maintenance requests"
+  on public.maintenance_requests
+  for delete
+  to authenticated
+  using (
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.role = 'admin'
+    )
+  );
+
+grant delete on public.maintenance_requests to authenticated;
