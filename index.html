@@ -505,20 +505,37 @@ async function logVehicleChange(vehicle,plate,eventType,previousData,newData,rea
  return true;
 }
 async function forwardMaintenanceRequest(id,card){
- // O administrador escolhe o destinatário diretamente no WhatsApp Web.
+ // Abre o WhatsApp Web e prepara a solicitação para colar no contato ou grupo escolhido.
  const waWindow=window.open('https://web.whatsapp.com/','_blank');
  if(!waWindow){message('appMsg','O navegador bloqueou a abertura do WhatsApp Web. Permita pop-ups para este site e tente novamente.','error');return}
  try{
   const row=await getMaintenanceRequest(id);
-  if(!row){message('appMsg','WhatsApp Web aberto. Não foi possível carregar os dados para preparar a mensagem.','error');return}
-  const msg='SOLICITAÇÃO DE MANUTENÇÃO DE BRUNO OLIVEIRA\\nLíder: '+row.leader_name+'\\nColaborador: '+row.employee_name+'\\nContato do solicitante: '+row.contact+'\\nPlaca: '+row.plate+'\\nKM: '+row.vehicle_km+'\\nTipo: '+row.request_type+'\\nManutenção: '+row.maintenance_description+'\\nSolicitado em: '+new Date(row.requested_at).toLocaleString('pt-BR');
+  if(!row){message('appMsg','WhatsApp Web aberto, mas não foi possível carregar os dados da solicitação.','error');return}
+  const msg=[
+   'SOLICITAÇÃO DE MANUTENÇÃO DE BRUNO OLIVEIRA',
+   'Líder: '+(row.leader_name||'—'),
+   'Colaborador: '+(row.employee_name||'—'),
+   'Contato do solicitante: '+(row.contact||'—'),
+   'Placa: '+(row.plate||'—'),
+   'KM: '+(row.vehicle_km??'—'),
+   'Tipo: '+(row.request_type||'—'),
+   'Manutenção: '+(row.maintenance_description||'—'),
+   'Solicitado em: '+(row.requested_at?new Date(row.requested_at).toLocaleString('pt-BR'):'—')
+  ].join(String.fromCharCode(10));
   let copied=false;
   try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(msg);copied=true}}catch(copyError){}
   if(!copied){
-   const area=document.createElement('textarea');area.value=msg;area.setAttribute('readonly','');area.style.position='fixed';area.style.opacity='0';document.body.appendChild(area);area.select();
-   try{copied=document.execCommand('copy')}catch(copyError){}area.remove();
+   const area=document.createElement('textarea');
+   area.value=msg;area.setAttribute('readonly','');area.style.position='fixed';area.style.left='-9999px';area.style.top='0';
+   document.body.appendChild(area);area.focus();area.select();area.setSelectionRange(0,area.value.length);
+   try{copied=document.execCommand('copy')}catch(copyError){}
+   area.remove();
   }
-  message('appMsg',copied?'WhatsApp Web aberto e mensagem copiada. Escolha o contato ou grupo e cole a mensagem para enviar.':'WhatsApp Web aberto. Selecione o contato ou grupo; copie os dados da solicitação pelo painel para enviar.','success');
+  if(copied){
+   message('appMsg','Mensagem completa copiada. No WhatsApp Web, escolha o contato ou grupo, clique na caixa de mensagem e pressione Ctrl+V para colar.','success');
+  }else{
+   message('appMsg','O WhatsApp Web foi aberto, mas o navegador bloqueou a cópia automática. Tente novamente ou copie os dados da solicitação pelo painel.','error');
+  }
  }catch(err){message('appMsg','WhatsApp Web aberto, mas não foi possível preparar a mensagem: '+err.message,'error')}
 }
 
