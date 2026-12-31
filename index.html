@@ -505,12 +505,12 @@ async function logVehicleChange(vehicle,plate,eventType,previousData,newData,rea
  return true;
 }
 async function forwardMaintenanceRequest(id,card){
- // Abre o WhatsApp Web e prepara a solicitação salva no formato solicitado.
- const waWindow=window.open('https://web.whatsapp.com/','_blank');
- if(!waWindow){message('appMsg','O navegador bloqueou a abertura do WhatsApp Web. Permita pop-ups para este site e tente novamente.','error');return}
+ // Abre o seletor de destinatário do WhatsApp com a solicitação já preenchida.
+ const waWindow=window.open('about:blank','_blank');
+ if(!waWindow){message('appMsg','O navegador bloqueou a abertura do WhatsApp. Permita pop-ups para este site e tente novamente.','error');return}
  try{
   const row=await getMaintenanceRequest(id);
-  if(!row){message('appMsg','WhatsApp Web aberto, mas não foi possível carregar os dados da solicitação.','error');return}
+  if(!row){waWindow.close();message('appMsg','Não foi possível carregar os dados da solicitação.','error');return}
   let vehicleInfo={};
   try{
    const {data}=await db.from('vehicles').select('workshop_name,sent_to_workshop_at').eq('plate',row.plate).maybeSingle();
@@ -530,21 +530,12 @@ async function forwardMaintenanceRequest(id,card){
    '*DATA DA ENTRADA EM OFICINA:* '+formattedDate,
    '*MANUTENÇÃO COMUM OU SINISTRO:* '+(row.request_type||'')
   ].join(String.fromCharCode(10));
-  let copied=false;
-  try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(msg);copied=true}}catch(copyError){}
-  if(!copied){
-   const area=document.createElement('textarea');
-   area.value=msg;area.setAttribute('readonly','');area.style.position='fixed';area.style.left='-9999px';area.style.top='0';
-   document.body.appendChild(area);area.focus();area.select();area.setSelectionRange(0,area.value.length);
-   try{copied=document.execCommand('copy')}catch(copyError){}
-   area.remove();
-  }
-  if(copied){
-   message('appMsg','Solicitação copiada no formato solicitado. No WhatsApp Web, escolha o contato ou grupo, clique na caixa de mensagem e pressione Ctrl + V para colar.','success');
-  }else{
-   message('appMsg','O WhatsApp Web foi aberto, mas o navegador bloqueou a cópia automática da solicitação.','error');
-  }
- }catch(err){message('appMsg','WhatsApp Web aberto, mas não foi possível preparar a mensagem: '+err.message,'error')}
+  waWindow.location.href='https://wa.me/?text='+encodeURIComponent(msg);
+  message('appMsg','WhatsApp aberto com a solicitação já preenchida. Escolha o contato ou grupo e pressione Enviar.','success');
+ }catch(err){
+  try{waWindow.close()}catch(closeError){}
+  message('appMsg','Não foi possível preparar a mensagem: '+err.message,'error');
+ }
 }
 
 async function rejectMaintenanceRequest(id,approval){
