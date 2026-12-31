@@ -512,14 +512,18 @@ async function logVehicleChange(vehicle,plate,eventType,previousData,newData,rea
  return true;
 }
 async function forwardMaintenanceRequest(id,card){
- // Abre o WhatsApp com a solicitação preenchida e registra o encaminhamento no painel.
+ // Abre o WhatsApp com a solicitação preenchida e atualiza o painel sem cancelar a mensagem se a gravação falhar.
  const waWindow=window.open('about:blank','_blank');
  if(!waWindow){message('appMsg','O navegador bloqueou a abertura do WhatsApp. Permita pop-ups para este site e tente novamente.','error');return}
+ let whatsappOpened=false;
  try{
   const row=await getMaintenanceRequest(id);
   if(!row){waWindow.close();return}
   let vehicleInfo={};
-  try{const {data}=await db.from('vehicles').select('workshop_name,sent_to_workshop_at').eq('plate',row.plate).maybeSingle();if(data)vehicleInfo=data}catch(vehicleLookupError){}
+  try{
+   const {data}=await db.from('vehicles').select('workshop_name,sent_to_workshop_at').eq('plate',row.plate).maybeSingle();
+   if(data)vehicleInfo=data;
+  }catch(vehicleLookupError){}
   const workshop=row.workshop_name||vehicleInfo.workshop_name||'';
   const entryDate=row.workshop_entry_date||row.sent_to_workshop_at||vehicleInfo.sent_to_workshop_at||'';
   const formattedDate=entryDate?(String(entryDate).includes('T')?new Date(entryDate).toLocaleDateString('pt-BR'):new Date(String(entryDate)+'T12:00:00').toLocaleDateString('pt-BR')):'';
@@ -535,14 +539,19 @@ async function forwardMaintenanceRequest(id,card){
    '*MANUTENÇÃO COMUM OU SINISTRO:* '+(row.request_type||'')
   ].join(String.fromCharCode(10));
   waWindow.location.href='https://wa.me/?text='+encodeURIComponent(msg);
-  const {error}=await db.from('maintenance_requests').update({status:'Encaminhada',forwarded_at:new Date().toISOString()}).eq('id',id);
-  if(error)throw error;
-  message('appMsg','WhatsApp aberto com a mensagem pronta. O chamado foi atualizado no painel.','success');
-  await loadMaintenanceRequests();
+  whatsappOpened=true;
  }catch(err){
   try{waWindow.close()}catch(closeError){}
-  message('appMsg','Não foi possível concluir o encaminhamento: '+err.message,'error');
+  message('appMsg','Não foi possível preparar a mensagem: '+err.message,'error');
+  return;
  }
+ const {error}=await db.from('maintenance_requests').update({status:'Encaminhada',forwarded_at:new Date().toISOString()}).eq('id',id);
+ if(error){
+  message('appMsg','A mensagem foi aberta no WhatsApp, mas o painel não conseguiu atualizar o status: '+error.message,'error');
+  return;
+ }
+ message('appMsg','WhatsApp aberto com a mensagem pronta. O chamado foi atualizado no painel.','success');
+ await loadMaintenanceRequests();
 }
 async function deleteMaintenanceRequest(id){
  if(!confirm('Tem certeza de que deseja excluir este chamado? Esta ação não poderá ser desfeita.'))return;
